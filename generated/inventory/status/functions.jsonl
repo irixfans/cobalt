@@ -1,11 +1,14 @@
 {"doc":"software/windows/display-driver-8bpp.md#33-the-punt-path","grade":"understood","row":68,"section":"3.3 The punt path","state":"Done"}
+{"doc":"devices/cobalt-graphics/2d-blit-video.md#mono-colour-expansion","grade":"understood","row":69,"section":"Mono colour expansion","state":"Done"}
 {"doc":"devices/cobalt-graphics/rectangle-spans.md#31-vfillrectspans","grade":"understood","row":71,"section":"3.1 `vFillRectSpans`","state":"Done"}
 {"doc":"devices/cobalt-graphics/rectangle-spans.md#31-vfillrectspans","grade":"understood","row":72,"section":"3.1 `vFillRectSpans`","state":"Done"}
-{"doc":"devices/cobalt-graphics/2d-blit-video.md#rectangle-clear","grade":"located","row":74,"section":"Rectangle clear","state":"Partial"}
+{"doc":"devices/cobalt-graphics/2d-blit-video.md#polygon-path-glyph-and-host-transfer-routines-read-for-the-remaining-2d-unknowns","grade":"understood","row":73,"section":"Polygon, path, glyph and host-transfer routines read for the remaining 2D unknowns","state":"Done"}
+{"doc":"devices/cobalt-graphics/2d-blit-video.md#rectangle-clear","grade":"understood","row":74,"section":"Rectangle clear","state":"Done"}
 {"doc":"devices/cobalt-graphics/2d-blit-video.md#polygon-path-glyph-and-host-transfer-routines-read-for-the-remaining-2d-unknowns","grade":"understood","row":81,"section":"Polygon, path, glyph and host-transfer routines read for the remaining 2D unknowns","state":"Done"}
 {"doc":"devices/cobalt-graphics/2d-blit-video.md#polygon-path-glyph-and-host-transfer-routines-read-for-the-remaining-2d-unknowns","grade":"understood","row":87,"section":"Polygon, path, glyph and host-transfer routines read for the remaining 2D unknowns","state":"Done"}
 {"doc":"devices/cobalt-graphics/2d-blit-video.md#polygon-path-glyph-and-host-transfer-routines-read-for-the-remaining-2d-unknowns","grade":"understood","row":88,"section":"Polygon, path, glyph and host-transfer routines read for the remaining 2D unknowns","state":"Done"}
-{"doc":"devices/cobalt-graphics/2d-blit-video.md#mono-colour-expansion","grade":"named-only","row":89,"section":"Mono colour expansion","state":"To do"}
+{"doc":"devices/cobalt-graphics/2d-blit-video.md#mono-colour-expansion","grade":"understood","row":89,"section":"Mono colour expansion","state":"Done"}
+{"doc":"devices/cobalt-graphics/2d-blit-video.md#mono-colour-expansion","grade":"understood","row":90,"section":"Mono colour expansion","state":"Done"}
 {"doc":"software/windows/nt-display-driver-video.md#ddblt-and-the-yuv-blit","grade":"named-only","row":189,"section":"DdBlt and the YUV blit","state":"To do"}
 {"doc":"software/windows/nt-display-driver-video.md#ddblt-and-the-yuv-blit","grade":"named-only","row":190,"section":"DdBlt and the YUV blit","state":"To do"}
 {"doc":"software/windows/nt-display-driver-video.md#ddblt-and-the-yuv-blit","grade":"named-only","row":193,"section":"DdBlt and the YUV blit","state":"To do"}
@@ -15,11 +18,11 @@
 {"doc":"devices/cobalt-graphics/2d-blit-video.md#polygon-path-glyph-and-host-transfer-routines-read-for-the-remaining-2d-unknowns","grade":"understood","row":236,"section":"Polygon, path, glyph and host-transfer routines read for the remaining 2D unknowns","state":"Done"}
 {"doc":"devices/cobalt-graphics/2d-blit-video.md#polygon-path-glyph-and-host-transfer-routines-read-for-the-remaining-2d-unknowns","grade":"understood","row":237,"section":"Polygon, path, glyph and host-transfer routines read for the remaining 2D unknowns","state":"Done"}
 {"doc":"devices/cobalt-graphics/2d-blit-video.md#polygon-path-glyph-and-host-transfer-routines-read-for-the-remaining-2d-unknowns","grade":"understood","row":238,"section":"Polygon, path, glyph and host-transfer routines read for the remaining 2D unknowns","state":"Done"}
-{"doc":"devices/cobalt-graphics/2d-blit-video.md#polygon-path-glyph-and-host-transfer-routines-read-for-the-remaining-2d-unknowns","grade":"named-only","row":239,"section":"Polygon, path, glyph and host-transfer routines read for the remaining 2D unknowns","state":"To do"}
+{"doc":"devices/cobalt-graphics/2d-blit-video.md#polygon-path-glyph-and-host-transfer-routines-read-for-the-remaining-2d-unknowns","grade":"understood","row":239,"section":"Polygon, path, glyph and host-transfer routines read for the remaining 2D unknowns","state":"Done"}
 {"doc":"software/windows/display-driver-8bpp.md#2-palette-and-colour-indices","grade":"named-only","row":278,"section":"2. Palette and colour indices","state":"To do"}
 {"doc":"software/windows/display-driver-8bpp.md#2-palette-and-colour-indices","grade":"understood","row":280,"section":"2. Palette and colour indices","state":"Done"}
 {"doc":"software/windows/display-driver-8bpp.md#2-palette-and-colour-indices","grade":"understood","row":282,"section":"2. Palette and colour indices","state":"Done"}
-{"doc":"devices/cobalt-graphics/2d-blit-video.md#text","grade":"named-only","row":320,"section":"Text","state":"To do"}
+{"doc":"devices/cobalt-graphics/2d-blit-video.md#text","grade":"understood","row":320,"section":"Text","state":"Done"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":470,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":477,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"located","row":478,"section":"Entry points","state":"Partial"}
