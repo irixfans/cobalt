@@ -203,25 +203,24 @@ instead clears bit 2 of the panel's status byte over I2C for states 2 to 6 and s
 | `0x40004` | did_control | shadow. NT writes 0 at mode set and clears bit 16 to stop (the NT 4.0 stop routine, `sgcomp.sys@0x1bb6e`, clears bit 16 here and polls bit 16 of the live word up to 20 000 times; the mode-set write is at `@0x1bfac`), so bit 16 is the fetch enable. Linux names bit 0 and writes 0, which does not discriminate | inferred; Linux's bit looks wrong, NT and the O2's GBE use bit 16 |
 | `0x48000` | mode_regs[32] | per-DID window table: buffer mode `[1:0]` (3 = both), type `[4:2]` (0 = 8-bit index, 1 = 12-bit index, 2 = RG3B2, 3 = RGB4, 4 = ARGB5, 5 = RGB8, 6 = RGBA5, 7 = RGB10). Bits `[9:5]` pick the 256-entry colour-map bank of an index pixel and bit 10 bypasses the gamma map ([definitions](../arsenic/registers.md), inferred from the O2 layout; every shipped value has them clear). Linux fills all 32 identically (8 bpp = index, 16 bpp = RGBA5, 32 bpp = RGB8). The SGI 5.2.4 miniport's mode-set code does not write this table; SGI's NT display driver writes the first word, `3`, `0x1b` or `0x17` for 8, 16 or 32 bits per pixel (`sgcodd.dll` 5.2.4 NT 4.0 `@0x20bce` to `0x20bee`). Windows 2000's boot video driver writes `3` into all 32 words, and its `sglfb.sys` writes only the first word: `3` for 8 bits per pixel and `0x17` for 32 (buffer mode 3, type 5 = RGB8) | L, W2K: inferred; SGI display driver: established; SGI miniport: not touched in the routines read |
 
-**What is on top.** At the output an opaque cursor pixel wins, then a non-zero overlay pixel, then the normal plane; overlay
-value 0 is transparent and no register carries a key. The overlay is always a colour index, looked up in the colour-map entries from
-`0x1100` (`+0x54400`), and passes the gamma map; the cursor does not. That is the O2 display chip's rule, from its revision 1.1
-specification (the crime repository, `devices/gbe/gbe.md` at `c7dde701b41d`), inferred for this chip. The Cobalt software fits it:
-the NT display driver's layer-palette escape (`0x4b`, [escapes](../../software/windows/opengl-escapes.md)) writes overlay colour `i` to
-`+0x54400 + 4i` in the colour-map word layout, waiting on the FIFO word as for the main palette, and skips `i` = 0: a start of 0
-is turned into a start of 1 with one entry fewer. A start below 0, a count below 1 or an end past 256 is refused
-(`sgcodd.dll` 5.2.4 NT 4.0 `@0x2fcb2`, called from `@0x1988a`; the Windows 2000 build has the same store at `0x31231`).
-Established for the writes.
-
 One name here is an address and not a register:
 
 - `sub_20004` in the Windows 2000 `sgcodd.dll` is unrelated to `ovr_inhwctrl` at `+0x20004`: a 6-byte stub that takes one
   argument and returns 1, one step of the chain of set-up routines whose results the caller at `0x207d7` tests for failure.
   Established.
 
-**What the overlay shows.** It is the OpenGL layer plane. The display driver describes it as 8-bit colour index with `crTransparent` 0, single or double buffered (the descriptors at `sgcodd.dll@0x34198` and `0x341b8`, returned by the layer-plane escape; established). Its palette is the colour map from entry `0x1100`: the driver's layer-palette routine writes entry `i` of 256 at `+0x54400 + 4 * i` as `R<<24 | G<<16 | B<<8` and never writes entry 0 (`sgcodd.dll@0x2fcb2`; established). So a model draws overlay pixel `v`, when `v` is not 0, as colour-map entry `0x1100 + v` over the normal plane, and shows the normal plane where `v` is 0 (inferred: the descriptor, the skipped entry, and the software pointer, which must appear above the desktop). Its tile list and width follow the normal plane's forms at one byte per pixel (inferred).
+**What the overlay shows.** It is the OpenGL layer plane. The display driver describes it as 8-bit colour index with `crTransparent` 0, single or double buffered (the descriptors at `sgcodd.dll@0x34198` and `0x341b8`, returned by the layer-plane escape; established). Its palette is the colour map from entry `0x1100`, written by the driver's layer-palette routine (next paragraph). So a model draws overlay pixel `v`, when `v` is not 0, as colour-map entry `0x1100 + v` over the normal plane, and shows the normal plane where `v` is 0 (inferred: the descriptor, the skipped entry, and the software pointer, which must appear above the desktop). Its tile list and width follow the normal plane's forms at one byte per pixel (inferred).
 
 **The window-ID table with the fetch off.** Both NT drivers leave the DID fetch disabled, and the NT display driver and `sglfb.sys` write only `mode_regs[0]`, so word 0 applies to every normal-plane pixel (inferred: the desktop would otherwise take unwritten modes).
+
+**What is on top.** At the output an opaque cursor pixel wins, then a non-zero overlay pixel, then the normal plane; no register carries a key. The
+overlay passes the gamma map and the cursor does not. That is the O2 display chip's rule, from its revision 1.1 specification
+(the crime repository, `devices/gbe/gbe.md` at `c7dde701b41d`), inferred for this chip. The Cobalt software fits it: the NT
+display driver's layer-palette escape (`0x4b`, [escapes](../../software/windows/opengl-escapes.md)) writes overlay colour `i` to
+`+0x54400 + 4i` in the colour-map word layout, waiting on the FIFO word as for the main palette, and skips `i` = 0: a start of 0
+is turned into a start of 1 with one entry fewer. A start below 0, a count below 1 or an end past 256 is refused
+(`sgcodd.dll` 5.2.4 NT 4.0 `@0x2fcb2`, called from `@0x1988a`; the Windows 2000 build has the same store at `0x31231`).
+Established for the writes.
 
 **The cursor, as the NT display driver drives it.** `sgcodd.dll` (not `sgcomp.sys`) writes the cursor block through its `gberegs`
 pointer: `vMovePointer` and `DrvSetPointerShape` set `crs_pos` to `((y - hotY) & 0xfff) << 16 | ((x - hotX) & 0xfff)` and `crs_ctl` to 1
