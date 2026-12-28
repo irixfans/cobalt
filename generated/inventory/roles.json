@@ -115,6 +115,7 @@
 "sgivwfb_setup":["id accepts only a id option so no mode string on the command line selects a size"],
 "sglfb.sys":["the windows # cobalt graphics display driver"],
 "shift":["id with id the top id bits set id and id equal to id for id # to #"],
+"sub_20004":["a # byte stub that takes one argument and returns # one step of the chain of set up routines whose results the caller at id tests for failure"],
 "sysclk":["no cobalt software touches it", "no shipped writer or reader touches it in the nt # # miniport and hal the windows # pair the firmware or linux named only in id"],
 "vClearSolid":["a flush marker then per clip rectangle or the whole rectangle up to three id packets of five words the descriptor word id the raw id with no shift id a byte mask the value minimum maximum"],
 "vCopyBackToFront":["when the draw buffer differs from the cached one it writes the draw buffer word id"],

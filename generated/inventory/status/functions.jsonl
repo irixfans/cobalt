@@ -59,14 +59,19 @@
 {"doc":"references/windows-files.md#image-identity-the-nt-40-524-miniport","grade":"named-only","row":4147,"section":"Image identity: the NT 4.0 5.2.4 miniport","state":"To do"}
 {"doc":"references/windows-files.md#image-identity-the-nt-40-524-miniport","grade":"named-only","row":4183,"section":"Image identity: the NT 4.0 5.2.4 miniport","state":"To do"}
 {"doc":"references/windows-files.md#image-identity-the-nt-40-524-miniport","grade":"named-only","row":4184,"section":"Image identity: the NT 4.0 5.2.4 miniport","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":4245,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"named-only","row":4246,"section":"Colour map, gamma, cursor, video capture","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"named-only","row":4247,"section":"Colour map, gamma, cursor, video capture","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":4248,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":4251,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":4253,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":4260,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":4261,"section":"The panel's four devices","state":"To do"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":4243,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":4244,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":4245,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"understood","row":4246,"section":"Colour map, gamma, cursor, video capture","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"understood","row":4247,"section":"Colour map, gamma, cursor, video capture","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":4248,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":4249,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":4250,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":4251,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":4253,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":4256,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":4260,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":4261,"section":"The library routines","state":"Done"}
 {"doc":"software/windows/hal-irql-apic-writes.md#short-answers","grade":"named-only","row":4273,"section":"Short answers","state":"To do"}
 {"doc":"software/windows/hal-irql-apic-writes.md#per-routine","grade":"named-only","row":4274,"section":"Per routine","state":"To do"}
 {"doc":"software/windows/hal-irql-apic-writes.md#per-routine","grade":"named-only","row":4275,"section":"Per routine","state":"To do"}
@@ -111,14 +116,19 @@
 {"doc":"software/windows/w2k-opengl-driver-comparison.md#exported-entry-points-established","grade":"named-only","row":5131,"section":"Exported entry points. Established.","state":"To do"}
 {"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":5132,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
 {"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":5133,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":9116,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"named-only","row":9117,"section":"Colour map, gamma, cursor, video capture","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"named-only","row":9118,"section":"Colour map, gamma, cursor, video capture","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":9119,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":9122,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":9124,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":9131,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":9132,"section":"The panel's four devices","state":"To do"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9114,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9115,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9116,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"understood","row":9117,"section":"Colour map, gamma, cursor, video capture","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"understood","row":9118,"section":"Colour map, gamma, cursor, video capture","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9119,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9120,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9121,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9122,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9124,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9127,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9131,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9132,"section":"The library routines","state":"Done"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":9399,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":9409,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"located","row":9410,"section":"Entry points","state":"Partial"}
@@ -137,15 +147,20 @@
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":9424,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":9425,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/w2k-swap-path.md#what-the-kernels-ntgdiswapbuffers-does","grade":"understood","row":9426,"section":"What the kernel's `NtGdiSwapBuffers` does","state":"Done"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":12940,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"named-only","row":12941,"section":"Colour map, gamma, cursor, video capture","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"named-only","row":12942,"section":"Colour map, gamma, cursor, video capture","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":12943,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":12946,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":12948,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":12955,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":12956,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#overlay-normal-plane-did","grade":"named-only","row":13146,"section":"Overlay, normal plane, DID","state":"To do"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":12938,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":12939,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":12940,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"understood","row":12941,"section":"Colour map, gamma, cursor, video capture","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"understood","row":12942,"section":"Colour map, gamma, cursor, video capture","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":12943,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":12944,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":12945,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":12946,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":12948,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":12951,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":12955,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":12956,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#overlay-normal-plane-did","grade":"understood","row":13146,"section":"Overlay, normal plane, DID","state":"Done"}
 {"doc":"software/windows/w2k-swap-path.md#the-display-drivers-side","grade":"understood","row":13301,"section":"The display driver's side","state":"Done"}
 {"doc":"software/windows/w2k-swap-path.md#answers-in-one-table","grade":"named-only","row":13416,"section":"Answers in one table","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":13436,"section":"Entry points","state":"To do"}
@@ -178,14 +193,19 @@
 {"doc":"software/windows/miniport-restart-and-idle.md#1-the-stop-handlers-tail","grade":"named-only","row":17050,"section":"1. The stop handler's tail","state":"To do"}
 {"doc":"software/windows/miniport-restart-and-idle.md#short-answers","grade":"named-only","row":17063,"section":"Short answers","state":"To do"}
 {"doc":"software/windows/miniport-restart-and-idle.md#6-the-ten-millisecond-tick-and-the-doorbell","grade":"named-only","row":17068,"section":"6. The ten-millisecond tick and the doorbell","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":17197,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"named-only","row":17198,"section":"Colour map, gamma, cursor, video capture","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"named-only","row":17199,"section":"Colour map, gamma, cursor, video capture","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":17200,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":17203,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":17205,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":17212,"section":"The panel's four devices","state":"To do"}
-{"doc":"devices/cobalt-graphics/display-engine.md#the-panels-four-devices","grade":"named-only","row":17213,"section":"The panel's four devices","state":"To do"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":17195,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":17196,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":17197,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"understood","row":17198,"section":"Colour map, gamma, cursor, video capture","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#colour-map-gamma-cursor-video-capture","grade":"understood","row":17199,"section":"Colour map, gamma, cursor, video capture","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":17200,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":17201,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":17202,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":17203,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":17205,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":17208,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":17212,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":17213,"section":"The library routines","state":"Done"}
 {"doc":"software/windows/w2k-display-drivers.md#windows-2000-display-drivers-for-the-visual-workstation-sgibvid-sglfb","grade":"named-only","row":17249,"section":"Windows 2000 display drivers for the Visual Workstation: sgibvid, sglfb","state":"To do"}
 {"doc":"software/windows/w2k-display-drivers.md#windows-2000-display-drivers-for-the-visual-workstation-sgibvid-sglfb","grade":"named-only","row":17250,"section":"Windows 2000 display drivers for the Visual Workstation: sgibvid, sglfb","state":"To do"}
 {"doc":"software/windows/w2k-display-drivers.md#windows-2000-display-drivers-for-the-visual-workstation-sgibvid-sglfb","grade":"named-only","row":17264,"section":"Windows 2000 display drivers for the Visual Workstation: sgibvid, sglfb","state":"To do"}

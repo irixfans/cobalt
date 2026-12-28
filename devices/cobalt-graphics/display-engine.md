@@ -6,7 +6,7 @@ fetch, same colour map, gamma, cursor and video-capture blocks. That the offsets
 comparison for every one both drivers touch ([family comparison](family-comparison.md#3-display-back-end)); that the chip is the
 same design is inferred. For the cursor and 10-bit gamma words (written, but their effect is never read back) the agreement of layout is all there is, so what they mean is inferred; for the capture words, which nothing touches, it is unknown. The GBE page's field tables are the best available
 description of them, untested on Cobalt. Linux calls
-the block DBE and the NT miniport prefixes its routines with `as`. Back to the [overview](README.md). The registers below are also defined, with offsets, widths, fields and grades, in [the Arsenic register definitions](../arsenic/registers.md), from which the generated C, Rust and Python outputs are built. A scan of the NT miniport's and display driver's disassembly for displacements into the block found no access outside the registers on this page.
+the block DBE, SGI's own name for the chip is Arsenic, and the NT miniport prefixes its routines with `as`. Back to the [overview](README.md). The registers below are also defined, with offsets, widths, fields and grades, in [the Arsenic register definitions](../arsenic/registers.md), from which the generated C, Rust and Python outputs are built. A scan of the NT miniport's and display driver's disassembly for displacements into the block found no access outside the registers on this page.
 
 Every store is a 32-bit store, and the block is mapped uncached (Linux `sgivwfb.h`: "all loads and stores must be 32 bits"). **Loads are not all 32 bits wide:** four
 live-copy bits are tested with byte loads in shipped code, one byte at the register's own address or the byte that holds the bit: bit 0 of `frm_inhwctrl` (`+0x30008`),
@@ -35,7 +35,9 @@ live-copy words following the shadow words, a linear (`frm_control` bit 1) or ti
 hardware's reading is inferred.
 
 **What is the 16 and 32 bpp byte order, and how is a 15-bit pixel widened to eight bits at scan-out?** 16 bit: a little-endian word
-with red at the top, agreed by every writer. 32 bit: NT's pixel-format table and the Windows 2000 frame buffer driver (GDI
+with red at the top, agreed by every writer. The NT display driver draws 16 bit pixels as red 15:11, green 10:6, blue 5:1 with bit 0 spare
+(white is `0xfffe`; [2D paths](2d-blit-video.md), established as the colour format it sends); the mode-word type that picks 4:4:4:4, 5:5:5:1 or
+5:5:5 scan-out is in the [plane table](#overlay-normal-plane-did). 32 bit: NT's pixel-format table and the Windows 2000 frame buffer driver (GDI
 composing under masks red `0xff000000`, green `0x00ff0000`, blue `0x0000ff00`) put red in the top byte; Linux's declaration puts
 it in the low byte. Established for the drivers' expectation, inferred for the hardware (red in the top byte). No shipped
 routine, table or document states the 15-bit widening. Inferred by analogy with the O2 display chip, whose specification ("GBE ASIC spec for REV1.1", 18 July 1996, no document number printed; page 17 and its diagram 1 on page 18) states bit
@@ -163,7 +165,7 @@ same layout as Linux's `dbe_timing_info`). Linux differs only where noted. All e
 | `0x10014` | vt_hblank | `ON = (hblank_start - 5) mod Ht`, `OFF = hblank_end - 3`. Linux writes `ON = hblank_start` |
 | `0x10018` | vt_flags | `[2]` invert hsync drive when the mode flag `0x10` is set, `[0]` invert vsync when `0x20`. NT's `asSetPowerState` also drives `[1]` and `[3]` (below). NT writes `0x40` then `0` during programming, and its retrace handler sets bit 6 in stereo modes |
 | `0x1001c` | vt_f2rf_lock | frame-to-field and frame-lock Y: `(vblank_start << 12) \| 0xfff` (mono), `(vblank_start << 12) \| vblank_start` (stereo). Linux does not write it |
-| `0x10020` | vt_intr01 | scanline interrupts 1 (`[11:0]`) and 0 (`[23:12]`). NT parks both at `0xfff` (`0xffffff` written) |
+| `0x10020` | vt_intr01 | scanline interrupts 1 (`[11:0]`) and 0 (`[23:12]`). The drivers park both at `0xfff` (`0xffffff` written); the SGI miniport then arms them at each mode set ([floor page](framebuffer-driver-floor.md#5-status-what-must-be-bit-exact-and-what-may-be-approximated)) |
 | `0x10024` | vt_intr23 | the same for interrupts 3 and 2 |
 | `0x10028` | fp_hdrv | flat-panel horizontal drive; NT sets `OFF = W` when a panel is present |
 | `0x1002c` | fp_vdrv | `ON = 1`, `OFF = H + 1` (NT writes `0x1000 \| ((H + 1) & 0xfff)`, that is `0x1401` for the 1024-row panel; with no panel `OFF` is 0). The disassembly increments the row count before the mask |
@@ -177,8 +179,9 @@ same layout as Linux's `dbe_timing_info`). Linux differs only where noted. All e
 | `0x1004c` | vc_start_xy | same `Y` as DID, `X = hblank_end - 4` |
 
 The NT code writes `vt_hpixen`, `vt_vpixen` first as `0xffffff` (off), starts the PLL, then writes the real values
-last. The scanline-interrupt registers are written only through `asSetInterrupt(n, y)`, which accepts `n` below 4 and
-`y` below 4096. Inferred (driver behaviour).
+last. The miniport writes the scanline-interrupt registers through `asSetInterrupt(n, y)`, which accepts `n` below 4 and
+`y` below 4096. Inferred (driver behaviour). The retrace latch at `0xca000000` that these lines feed, and the handler's
+write of the complement, are in [interrupts](graphics-engine.md#interrupts).
 
 **Blanking and power (DPMS).** NT's `asSetPowerState` takes states 1 to 6 and edits bits `[3]` and `[1]` of `vt_flags`:
 state 1 (on) clears both, 2 (standby) sets `[1]`, 3 (suspend) sets `[3]`, 4 to 6 set both. Which signal each bit
@@ -198,7 +201,23 @@ instead clears bit 2 of the panel's status byte over I2C for states 2 to 6 and s
 | `0x3000c` | frm_control | shadow. Bit 0 DMA enable, bit 1 "linear" (Linux and both Windows 2000 drivers set it, the SGI 5.2.4 miniport does not), `[31:9]` pointer: Linux gives the frame buffer's physical address shifted right 9, NT gives its tile list. Both stop DMA by clearing bit 0 and wait for the live copy to follow (the waits differ: [below](#overlay-normal-plane-did)) | inferred |
 | `0x40000` | did_inhwctrl | live copy; NT tests bit 16 (byte at `+0x40002`, bit 0) | inferred |
 | `0x40004` | did_control | shadow. NT writes 0 at mode set and clears bit 16 to stop (the NT 4.0 stop routine, `sgcomp.sys@0x1bb6e`, clears bit 16 here and polls bit 16 of the live word up to 20 000 times; the mode-set write is at `@0x1bfac`), so bit 16 is the fetch enable. Linux names bit 0 and writes 0, which does not discriminate | inferred; Linux's bit looks wrong, NT and the O2's GBE use bit 16 |
-| `0x48000` | mode_regs[32] | per-DID window table: buffer mode `[1:0]` (3 = both), type `[4:2]` (0 = 8-bit index, 1 = 12-bit index, 2 = RG3B2, 3 = RGB4, 4 = ARGB5, 5 = RGB8, 6 = RGBA5, 7 = RGB10). Linux fills all 32 identically (8 bpp = index, 16 bpp = RGBA5, 32 bpp = RGB8). The SGI 5.2.4 miniport's mode-set code does not write this table; SGI's NT display driver writes the first word, `3`, `0x1b` or `0x17` for 8, 16 or 32 bits per pixel (`sgcodd.dll` 5.2.4 NT 4.0 `@0x20bce` to `0x20bee`). Windows 2000's boot video driver writes `3` into all 32 words, and its `sglfb.sys` writes only the first word: `3` for 8 bits per pixel and `0x17` for 32 (buffer mode 3, type 5 = RGB8) | L, W2K: inferred; SGI display driver: established; SGI miniport: not touched in the routines read |
+| `0x48000` | mode_regs[32] | per-DID window table: buffer mode `[1:0]` (3 = both), type `[4:2]` (0 = 8-bit index, 1 = 12-bit index, 2 = RG3B2, 3 = RGB4, 4 = ARGB5, 5 = RGB8, 6 = RGBA5, 7 = RGB10). Bits `[9:5]` pick the 256-entry colour-map bank of an index pixel and bit 10 bypasses the gamma map ([definitions](../arsenic/registers.md), inferred from the O2 layout; every shipped value has them clear). Linux fills all 32 identically (8 bpp = index, 16 bpp = RGBA5, 32 bpp = RGB8). The SGI 5.2.4 miniport's mode-set code does not write this table; SGI's NT display driver writes the first word, `3`, `0x1b` or `0x17` for 8, 16 or 32 bits per pixel (`sgcodd.dll` 5.2.4 NT 4.0 `@0x20bce` to `0x20bee`). Windows 2000's boot video driver writes `3` into all 32 words, and its `sglfb.sys` writes only the first word: `3` for 8 bits per pixel and `0x17` for 32 (buffer mode 3, type 5 = RGB8) | L, W2K: inferred; SGI display driver: established; SGI miniport: not touched in the routines read |
+
+**What is on top.** At the output an opaque cursor pixel wins, then a non-zero overlay pixel, then the normal plane; overlay
+value 0 is transparent and no register carries a key. The overlay is always a colour index, looked up in the colour-map entries from
+`0x1100` (`+0x54400`), and passes the gamma map; the cursor does not. That is the O2 display chip's rule, from its revision 1.1
+specification (the crime repository, `devices/gbe/gbe.md` at `c7dde701b41d`), inferred for this chip. The Cobalt software fits it:
+the NT display driver's layer-palette escape (`0x4b`, [escapes](../../software/windows/opengl-escapes.md)) writes overlay colour `i` to
+`+0x54400 + 4i` in the colour-map word layout, waiting on the FIFO word as for the main palette, and skips `i` = 0: a start of 0
+is turned into a start of 1 with one entry fewer. A start below 0, a count below 1 or an end past 256 is refused
+(`sgcodd.dll` 5.2.4 NT 4.0 `@0x2fcb2`, called from `@0x1988a`; the Windows 2000 build has the same store at `0x31231`).
+Established for the writes.
+
+One name here is an address and not a register:
+
+- `sub_20004` in the Windows 2000 `sgcodd.dll` is unrelated to `ovr_inhwctrl` at `+0x20004`: a 6-byte stub that takes one
+  argument and returns 1, one step of the chain of set-up routines whose results the caller at `0x207d7` tests for failure.
+  Established.
 
 **What the overlay shows.** It is the OpenGL layer plane. The display driver describes it as 8-bit colour index with `crTransparent` 0, single or double buffered (the descriptors at `sgcodd.dll@0x34198` and `0x341b8`, returned by the layer-plane escape; established). Its palette is the colour map from entry `0x1100`: the driver's layer-palette routine writes entry `i` of 256 at `+0x54400 + 4 * i` as `R<<24 | G<<16 | B<<8` and never writes entry 0 (`sgcodd.dll@0x2fcb2`; established). So a model draws overlay pixel `v`, when `v` is not 0, as colour-map entry `0x1100 + v` over the normal plane, and shows the normal plane where `v` is 0 (inferred: the descriptor, the skipped entry, and the software pointer, which must appear above the desktop). Its tile list and width follow the normal plane's forms at one byte per pixel (inferred).
 
@@ -330,10 +349,12 @@ So at an 800 by 600 variable the kernel writes 600, and a frame height below the
 or if the value read was the firmware's own (its 640 by 480 mode leaves `0x01e00000`, which a read before `activate_par` or after a write that did not take would show). The code does not say which happened in the run, and nothing in the image or the
 source separates them. Established for what the kernel writes; the cause of the 480 in that run is unknown, and so is what the hardware shows when the frame height is below the window (nothing shipped does it).
 
-**Tile lists.** NT keeps its lists in main memory as arrays of 16-bit entries, one per 64 KB tile, built by copying a
-list of dwords from the memory manager shifted right 4. If those dwords are 4 KB page-frame numbers, the entry is the
-64 KB tile number, which is the GBE's 16-bit tile pointer. Inferred. How the hardware turns an entry into an address
-for a tile that is not contiguous is unknown but follows the GBE's.
+**Tile lists.** A list is an array of 16-bit entries in main memory, one per 64 KB tile, row by row and left to right, on a
+512-byte boundary. All four routines that write one store the tile's first 4 KB page-frame number shifted right 4 and truncated
+to 16 bits, so bit 15 is physical address bit 31 and no bit is an attribute ([definitions](../arsenic/registers.md#word-tile_list_entry),
+established for the writes). A tile is therefore one 64 KB block at `entry << 16`: there is nothing in the entry to describe
+a tile whose pages are apart, and the drivers allocate whole tiles. That the chip reads an entry this way is inferred from the
+O2's 16-bit tile pointer.
 
 ## Colour map, gamma, cursor, video capture
 
@@ -355,6 +376,16 @@ shipped code. The firmware's register self-test (prom-init.md) reads and writes 
 (`0x80024` bytes): a 6144-dword colour map, a 256-dword gamma map and a 1024-dword 10-bit gamma map, the cursor position,
 control and three colour words with a 64-dword glyph, and nine capture words `vc_0` to `vc_8`, under the Linux names. That fixes
 the array sizes (declared by the vendor); what the registers do stays as above. Established (declaration), the rest as before.
+
+**The two gamma calls of `sgiFP.dll`.** Both take a buffer and a bit count of 8 or 10, refuse any other count, and send request
+`0x23208c` as a `0x1008`-byte block: dword 0 the direction, dword 1 the bit count, then `1 << bits` words.
+
+| Routine | What it does | Read at | Grade |
+|---|---|---|---|
+| `sgiFP_GetDeviceGammaRamp` | sends direction 0 with the caller's buffer in the `0x1008`-byte block of request `0x23208c`, then copies the reply's words back over it; returns 0, or -1 when the escape call itself fails (the reply's own status is not looked at) | `nt4-5.2.4/sgiFP.dll` `@0x60001540`, `oem-1999-04/sgiFP.dll` `@0x600016c0`, `ssk-5.1/sgiFP.dll` `@0x60001540` | established |
+| `sgiFP_SetDeviceGammaRamp` | sends direction 1 with the words to load into the `+0x60000` or `+0x68000` map; returns 0 when the escape call succeeds and -1 otherwise | `nt4-5.2.4/sgiFP.dll` `@0x600015dc`, `oem-1999-04/sgiFP.dll` `@0x60001780`, `ssk-5.1/sgiFP.dll` `@0x600015dc` | established |
+
+The Windows 2000 pack's library is the same code as the Supplemental Kit's, at the same addresses.
 
 **Cursor, gamma and capture in the rest of the shipped software.** No new hardware fact:
 
@@ -417,7 +448,7 @@ looked up by name). Established for `sgiFP.dll`, `ColorLock.exe`, `CLDetect.exe`
 |---|---|---|---|
 | `0x70` write, `0x71` read | the status byte (below) | `mli2cFlatPanelStatus`, `mli2cFlatPanelSetStatus@0x1d062`, `sgiFP.dll@0x600010e8`, `@0x60001178`; PROM 1.1005 `0x113175c`; NT 4.0 HAL `halborg.dll@0x80016060` | established |
 | `0x50` | two adjustable 6-bit levels, called brightness by the library and "the intensity of the backlight" by the ColorLock User's Guide (007-3939-001, Chapter 1, "Setting the Brightness"); two channels, 1 and 0 | `sgiFP.dll@0x600011f4` (`getPot`), `@0x60001288` (`setPot`), `@0x60001384`, `@0x60001416`, `@0x60001490` | established for what is sent; the protocol is an X9221-family part's (inferred identity, below); what each channel dims unknown |
-| `0xa2`, `0xa6`, `0xa0` | the panel's or monitor's EDID store; the miniport tries them in that order | `pCoDDC_GetEDID@0x1d0ea`, `CoDDC_GetEDID@0x1d182`; `sgiFP.dll@0x60001758`, `@0x600018c8`, `@0x60001a72` | established for the reads, inferred for the write path |
+| `0xa2`, `0xa6`, `0xa0` | the panel's or monitor's EDID store; the miniport tries them in that order | `pCoDDC_GetEDID@0x1d0ea`, `CoDDC_GetEDID@0x1d182`; `sgiFP.dll@0x60001758`, `@0x600018c8`, `@0x60001a72` | established for what is sent, reads and writes |
 | `0x30` write, `0x31` read | the ColorLock colour sensor | `ColorLock.exe@0x416470` (measurement), `@0x4080e3` (presence test) | established for the exchange (call sites read); the device unknown |
 
 **Brightness device (`0x50`).** To read a channel `c` (1 or 0), the library writes the device address, then the command byte
@@ -426,8 +457,10 @@ byte acknowledged (flags 5). To set a channel it writes address, command `(c | 0
 is 0 to `0x3f`; then it writes a second, one-byte transaction containing `(c | 0xf8) << 2` truncated to a byte (`0xe4` or `0xe0`;
 `(c | 0x38) << 2` in the April 1999 build, the same byte). The library's brightness is `0x3f` minus the byte, so a higher
 brightness is a lower device value, and it retries each channel three times with a 10 millisecond sleep after a success.
-`sgiFP_AddBrightness` adds signed steps to both and, when asked to, refuses a result outside 0 to `0x3f`. Established for all of that.
-The second write's meaning follows from the device's identity, below.
+The inversion is in the write only: `sgiFP_GetBrightness` (`0x60001384`) returns the two device bytes as read, channel 1 first, and
+`ColorLock.exe` uses them that way, as the two halves of a 64 by 64 table index (`0x403d86` to `0x403d9b`, `0x403fa0`).
+A model therefore only has to store each wiper and give it back. Established for all of that. The second write's meaning follows from the
+device's identity, below.
 
 **What the device is.** The three command bytes are those of a Xicor X9221 family part, a dual 64-position digitally controlled potentiometer (X9221A datasheet, FN8163 rev 2.00: slave address `0101 A3 A2 A1 A0`, instruction byte `I3 I2 I1 I0 0 P0 R1 R0`, 6-bit wiper counter). The library's `0x90` and `0x94` are Read WCR (`1001`) of
 pot 0 and pot 1, `0xa0` and `0xa4` are Write WCR (`1010`), and the trailing `0xe0` and `0xe4` are XFR WCR to Data Register (`1110`, register 0), which copies the wiper into the part's nonvolatile register; device address `0x50` is the type nibble with the address pins low, and the 0 to `0x3f` data byte is the 6-bit counter.
@@ -441,7 +474,7 @@ pages 3 to 5), so two lamp banks is a possible reading of the two channels (infe
 | Bits | Use | Grade |
 |---|---|---|
 | 7:5 | the panel id, read by `mli2cFlatPanelID@0x1d03a`, the PROM (`1.1005@0x113175c`), the NT 4.0 HAL and the Windows 2000 pair (which test fixed register contents instead) | established |
-| 2 | **set means normal operation, clear means power save.** `mli2cFlatPanelPowerSave@0x1d0a8` sets it when its flag argument is 0, and `asSetPowerState@0x1ca7e` passes 0 for the normal state and 2, 8 or 10 for standby, suspend and off; `sgiFP_PowerSave@0x6000165c` also sets it for an argument of 0 (and `PwrSave.sgi` is reported to call it with 1 at `0x100165d` and with 0 at `0x1001667`; unverified: `PwrSave.exe` and `PwrSave.sgi` are not held, only the symbol file of `PwrSave.exe` and the Supplemental Software Kit's `sssgipwr.scr`, so those two call sites and which message each serves were not re-read). The code reads it as set for normal operation, not as a bit NT sets when the panel is to sleep. The PROM sets it for panel id 5 at start-up (prom-init.md), which fits "on". The shipped O2 kernel agrees from the other side: for the 1600SW its panel-on routine sets this bit and its panel-off routine clears it (`crime_i2c.o` in IRIX 6.3 patch SG0003443, `i2cfp_PanelOn@0x324c`, `i2cfp_PanelOff@0x34e8`, read in part), and the Owner's Guide (Table 3-2) lists a sleep mode of 2.5 watts with the backlight and LCD off against 30 watts normal. What the panel does with the clear state (backlight off, lamps dimmed, signal blanking) is unknown beyond that | established (code), inferred (meaning) |
+| 2 | **set means normal operation, clear means power save.** `mli2cFlatPanelPowerSave@0x1d0a8` sets it when its flag argument is 0, and `asSetPowerState@0x1ca7e` passes 0 for the normal state and 2, 8 or 10 for standby, suspend and off; `sgiFP_PowerSave@0x6000165c` also sets it for an argument of 0 (and `PwrSave.sgi` is reported to call it with 1 at `0x100165d` and with 0 at `0x1001667`; unverified, as that file is not held). The code reads it as set for normal operation, not as a bit NT sets when the panel is to sleep. The PROM sets it for panel id 5 at start-up (prom-init.md), which fits "on". The shipped O2 kernel agrees from the other side: for the 1600SW its panel-on routine sets this bit and its panel-off routine clears it (`crime_i2c.o` in IRIX 6.3 patch SG0003443, `i2cfp_PanelOn@0x324c`, `i2cfp_PanelOff@0x34e8`, read in part), and the Owner's Guide (Table 3-2) lists a sleep mode of 2.5 watts with the backlight and LCD off against 30 watts normal. What the panel does with the clear state (backlight off, lamps dimmed, signal blanking) is unknown beyond that | established (code), inferred (meaning) |
 | 0 | cleared by `sgiFP_SetEDID` before the first EDID byte is written and forced to 1 after the last, restoring nothing else (`sgiFP.dll@0x600018c8`, April 1999 build `0x60001b40`): the panel's EDID store is writable only while it is clear | established (code), inferred (meaning) |
 | 3 | the ColorLock application clears it for the whole of a calibration run and writes the saved byte back when it finishes (`ColorLock.exe@0x407c0c` to `0x407cb7`, restore `0x407de5`); the O2 kernel's backlight routine clears it and sets it again around timed waits in the same way (`i2cfp_DMI2_BkltFuncs`, stores near `0x30a4` and `0x310c`, read in part); what it gates is unknown | established (code), unknown (meaning) |
 | 4 and 1 | no shipped code changes them, so they pass through each read-modify-write unchanged | unknown |
@@ -477,6 +510,48 @@ with a forced write or a forced read. The reading is a number that `ColorLock.ex
 the chip, the command's meaning and the unit are unknown. The sensor clips onto the monitor and plugs into a port on the monitor's back
 (ColorLock User's Guide, Chapter 1, "Running the Calibration Process"), and `SipCal32d.dll`, the third-party calibration
 library `ColorLock.exe` also loads, exports a USB open call, so the bus is not the only route to a sensor. Established for the exchange.
+
+### The library routines
+
+Every routine here is a thin wrapper on request `0x232088` above, on bus 1 unless it takes a bus, and holds the library's
+critical section while it runs. The Windows 2000 pack's `sgiFP.dll` is the Supplemental Kit's code at the same addresses; the
+NT 4.0 and April 1999 builds differ in code and behave the same, except that April 1999 `PowerSave` tries five times.
+
+| Binary | What it holds | Read at | Grade |
+|---|---|---|---|
+| `nt4-5.2.4/sgiFP.dll` | the panel library of the NT 4.0 pack, 7440 bytes: the gamma, brightness, power, status, EDID and colour-sensor exports over requests `0x232088`, `0x23208c` and `0x23209c` | export table, `@0x60001384` | established |
+| `oem-1999-04/sgiFP.dll` | the April 1999 panel library, 11536 bytes: the same 13 exports, built differently, with the same requests `0x232088` and `0x23209c` | export table, `@0x60001420` | established |
+| `ssk-5.1/sgiFP.dll` | the Supplemental Kit 5.1 panel library, 7824 bytes, the code the Windows 2000 pack ships: the NT 4.0 exports moved by a few bytes of padding, requests `0x232088`, `0x23208c` and `0x23209c` | export table, `@0x60001386` | established |
+
+| Routine | What it does | Read at | Grade |
+|---|---|---|---|
+| `sgiFP_PowerSave` | reads the status byte, sets bit 2 for an argument of 0 and clears it for any other, writes it back; a failed read or write repeats the pair, six attempts in all, then -1 | `nt4-5.2.4/sgiFP.dll` `@0x6000165c`, `oem-1999-04/sgiFP.dll` `@0x60001820`, `ssk-5.1/sgiFP.dll` `@0x6000165b`; NT 4.0 status read `@0x600010e8`, write `@0x60001178` | established |
+| `sgiFP_GetStatus` | takes a pointer and reads the status byte into it through the status read, up to six attempts, returning the last result | `nt4-5.2.4/sgiFP.dll` `@0x600016ae`, `oem-1999-04/sgiFP.dll` `@0x600018a0`, `ssk-5.1/sgiFP.dll` `@0x600016ad` | established |
+| `sgiFP_SetStatus` | takes a status byte and writes it through the status write, up to six attempts, returning the last result; it keeps no bit of the old value | `nt4-5.2.4/sgiFP.dll` `@0x600016d0`, `oem-1999-04/sgiFP.dll` `@0x600018d0`, `ssk-5.1/sgiFP.dll` `@0x600016cf` | established |
+| `sgiFP_GetBrightness` | takes two pointers, reads channel 1 into the first and channel 0 into the second, returns the bytes uninverted; a zero passed in is first replaced by `0x3f` | `nt4-5.2.4/sgiFP.dll` `@0x60001384`, `oem-1999-04/sgiFP.dll` `@0x60001420`, `ssk-5.1/sgiFP.dll` `@0x60001386`; NT 4.0 device read `@0x600011f4` | established |
+| `sgiFP_SetBrightness` | takes two values, writes `0x3f` minus each to channel 1 then channel 0, up to three tries each with a 10 millisecond sleep after a success | `nt4-5.2.4/sgiFP.dll` `@0x60001416`, `oem-1999-04/sgiFP.dll` `@0x60001500`, `ssk-5.1/sgiFP.dll` `@0x60001417`; NT 4.0 device write `@0x60001288` | established |
+| `sgiFP_AddBrightness` | takes two signed steps and a flag: reads both device bytes, adds, and hands the sums to the setter, which inverts them again. With the flag set it applies the one non-zero step to both channels, refusing two non-zero steps or a sum outside 0 to `0x3f` | `nt4-5.2.4/sgiFP.dll` `@0x60001490`, `oem-1999-04/sgiFP.dll` `@0x600015c0`, `ssk-5.1/sgiFP.dll` `@0x60001490`; NT 4.0 calls `@0x60001384` and `@0x60001416` | established |
+| `edidAPI_GetEDID` | takes bus, device address, buffer, count and offset (bus 0 or 1, offset plus count at most 256): one write of the offset with no stop, then a read of `count` bytes with the address's low bit set; copies them out only on status 0 | `nt4-5.2.4/sgiFP.dll` `@0x600016f2`, `oem-1999-04/sgiFP.dll` `@0x60001900`, `ssk-5.1/sgiFP.dll` `@0x600016f1`; NT 4.0 worker `@0x60001758` | established |
+| `edidAPI_SetEDID` | same arguments, bus 1 only: clears status bit 0, writes one byte per transaction at offset plus index (sent as the sub-address, up to five tries each, 10 milliseconds apart), then writes the status byte with bit 0 set. A byte that fails all tries returns at once and leaves bit 0 clear | `nt4-5.2.4/sgiFP.dll` `@0x60001862`, `oem-1999-04/sgiFP.dll` `@0x60001ac0`, `ssk-5.1/sgiFP.dll` `@0x6000185f`; NT 4.0 worker `@0x600018c8`, byte write `@0x60001a72` | established |
+| `edidAPI_EDIDInfo` | zeroes the caller's buffer (at most `0x120` bytes) and fills it with the reply to information request `0x23209c`; -1 when the escape call fails | `nt4-5.2.4/sgiFP.dll` `@0x60001b58`, `oem-1999-04/sgiFP.dll` `@0x60001de0`, `ssk-5.1/sgiFP.dll` `@0x60001b53`; NT 4.0 worker `@0x60001bb8` | established |
+| `sgiFP_RxSensor` | takes address, buffer and count (1 to 128): one forced-read transaction with a stop, bytes copied to the caller whatever the status | `nt4-5.2.4/sgiFP.dll` `@0x60001d4e`, `oem-1999-04/sgiFP.dll` `@0x60002050`, `ssk-5.1/sgiFP.dll` `@0x60001d47`; NT 4.0 worker `@0x60001cb8` | established |
+| `sgiFP_TxSensor` | the same arguments the other way: one forced-write transaction with a stop and no sub-address, returning the status byte of the reply | `nt4-5.2.4/sgiFP.dll` `@0x60001da0`, `oem-1999-04/sgiFP.dll` `@0x600020b0`, `ssk-5.1/sgiFP.dll` `@0x60001d99`; NT 4.0 worker `@0x60001c0c` | established |
+
+Two consequences. `sgiFP_AddBrightness` feeds raw (inverted) bytes into an inverting setter, so a step moves the brightness to
+the old device value plus the step, not the old brightness plus the step; that reads as a library defect (inferred), and no
+program here imports the call. And the EDID write is now read through: the panel's store takes byte writes with an offset, gated
+by status bit 0 in software. What the store does with them is unknown: no shipped software or published source depends on it
+beyond these calls; routes tried were the four library builds, ColorLock and the control panel, none of which calls the writer.
+
+**The two panel programs in the Supplemental Kit.**
+
+| Program | What it does | Read at | Grade |
+|---|---|---|---|
+| `CLDetect.exe` | imports only `edidAPI_EDIDInfo` from the library: asks for the `0x120`-byte information reply up to four times and exits unless the panel-present word is set, so it starts ColorLock's detection only on a machine with a panel | `@0x4011c9` to `@0x4011ef` | established |
+| `sssgipwr.scr` | "SGI Monitor Power Saver". Uses neither the library nor the panel bus: passes a 4-byte power state to the display driver with request `0x2320c8`, 2 (standby) when the full-screen window is created, 3 (suspend) when its 20-minute timer fires, 1 when the window is destroyed | `@0x1001680`, window procedure `@0x1001580` | established |
+
+The miniport turns that request into `asSetPowerState` ([escapes](../../software/windows/opengl-escapes.md)), which with a panel
+clears status bit 2 for states 2 and 3.
 
 ### Panel ids
 
@@ -541,3 +616,7 @@ exact width and height and a refresh rounded to whole hertz (`asMapModeToVTP`). 
 key that keeps the DAC on with a panel attached. The user can also supply timings under a registry key
 (`...\Silicon Graphics\Control Panel\Display\Timings`, and a "Video Format Creator" key whose records carry a CRC);
 `VTableValidateMode` checks them. Inferred (driver behaviour).
+
+## Cold read
+
+Last read at 66d7a572cf12 on 2026-12-28: 8 gaps fixed (16 and 32 bit channel layout, the palette-bank and gamma-bypass bits of the mode word, overlay priority and palette window, tile-list entry, scanline-interrupt arming, the uninverted brightness read, the EDID write sequence, the screen saver's power states), 17 hardware-only. Partial: reset values of every register; what a halfword load or byte store does; what gaps in the block and offsets past `vc_8` answer; what `ctrlstat` bit 25 reports and whether bits 29:28 read back as written; what a clear `RUN` does to the output and how long the PLL takes to lock; `sysclk`; how long the live copy lags and whether a write during blanking is taken at once; where the line pitch comes from when the width remainder is 0; how 15 bit channels widen and which end of a 32 bit word the chip takes as red; cursor and overlay compositing, taken from the O2 chip; the 10-bit gamma word layout; which of `vt_flags` bits 1 and 3 drops which sync; the panel's EDID bytes; the colour sensor's part and what command `0x0a` selects; what status bits 4, 3, 1 and 0 do in the panel; what each potentiometer channel dims; the capture words.
