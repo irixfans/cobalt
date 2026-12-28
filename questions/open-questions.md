@@ -182,7 +182,7 @@ and [opengl-expectations.md](../software/windows/opengl-expectations.md). A mode
   tile, from the driver's consecutive descriptors and its offset table
   ([opengl-texture-levels.md](../software/windows/opengl-texture-levels.md#question-4-how-the-engine-finds-level-k)). Open: level
   numbers beyond the lod word's range, and a texture with a missing level (bordered levels: see the next entry). A model chooses. The patents read describe other engines' caches and add nothing.
-- **The unused transfer type codes 1 and 11 to 13**, and what type 5's decoder does with the packed 16-bit types. The channel order
+- **The transfer type codes 1 and 11 to 13**, which the OpenGL driver never writes ([type codes](../devices/cobalt-graphics/textures.md#type-codes)): what the engine does with them, and what type 5's decoder does with the packed 16-bit types. The channel order
   of types 4 and 5 is answered in [opengl-pixel-transfers.md](../software/windows/opengl-pixel-transfers.md#channel-order-of-types-4-and-5).
 - **Linear surfaces.** The driver addresses a pinned host buffer as a surface 2048 bytes wide through `(s, t)` and gives the
   engine a page list; the descriptor holds only the slot and bit 19, which is a flat marker, not a row length

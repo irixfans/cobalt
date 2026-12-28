@@ -39,8 +39,8 @@
 {"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":489,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":490,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"devices/cobalt-graphics/draw-and-buffers.md#viewport-and-coordinate-conventions","grade":"understood","row":571,"section":"Viewport and coordinate conventions","state":"Done"}
-{"doc":"devices/cobalt-graphics/textures.md#what-the-driver-sends","grade":"named-only","row":641,"section":"What the driver sends","state":"To do"}
-{"doc":"devices/cobalt-graphics/textures.md#gl-formats-to-storage","grade":"named-only","row":647,"section":"GL formats to storage","state":"To do"}
+{"doc":"devices/cobalt-graphics/textures.md#what-the-driver-sends","grade":"understood","row":641,"section":"What the driver sends","state":"Done"}
+{"doc":"devices/cobalt-graphics/textures.md#gl-formats-to-storage","grade":"understood","row":647,"section":"GL formats to storage","state":"Done"}
 {"doc":"software/windows/opengl-texture-borders.md#1-how-a-border-gets-from-the-application-to-the-engine","grade":"understood","row":670,"section":"1. How a border gets from the application to the engine","state":"Done"}
 {"doc":"software/windows/engine-readbacks.md#3-pixels-and-surfaces-read-back","grade":"named-only","row":951,"section":"3. Pixels and surfaces read back","state":"To do"}
 {"doc":"software/windows/engine-readbacks.md#3-pixels-and-surfaces-read-back","grade":"named-only","row":952,"section":"3. Pixels and surfaces read back","state":"To do"}

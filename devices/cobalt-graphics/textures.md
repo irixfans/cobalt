@@ -5,6 +5,9 @@ format table, found by byte search) describes a texture to the engine, and what 
 are in [packet-set.md](packet-set.md), the drawing model in [draw-and-buffers.md](draw-and-buffers.md), the driver's
 limits and strings in [opengl-expectations.md](../../software/windows/opengl-expectations.md).
 
+Also asked about as: Cobalt texture formats and texel layouts, sampler state, filtering, wrap and mipmap modes, level of
+detail, texture environment (texenv), texture upload (`glTexImage2D`, `glTexSubImage2D`), and the engine's pixel type codes.
+
 Grades are the repository's three ([AGENTS.md](../../AGENTS.md)). **Established** here means a whole routine was read in
 disassembly and the table or encoding is what it writes; the routine is cited as `sgcoicd.dll@address`. What the engine
 does with a word is at best **inferred** (no document or public driver describes the engine), and anything not marked is
@@ -13,8 +16,10 @@ does with a word is at best **inferred** (no document or public driver describes
 
 ## What the driver sends
 
-`coSetTexParam@0x6901df5f` (read in full) runs when a texture is bound or its parameters change. It builds three words
-from the texture object and sends up to three packets:
+`coSetTexParam@0x6901df5f` (established, read in full) runs when a texture is bound or its parameters change. It rounds the
+level limits, brings the shared small-level tile up to date (call at `0x6901e1c6` to `0x6901ec68`), defines the texture's
+tiles (call at `0x6901e1df` to `0x6901cb6a`), builds the words from the level record of the base level and sends up to three
+packets:
 
 1. **Texture parameters**, `0x93cc0080`, four words (format, mode, level of detail, border colour), only when any word
    differs from the shadow kept in the context (`+0x2d9b0` to `+0x2d9bc`) or when texturing was off in the pixel-pipe mode
@@ -47,7 +52,7 @@ independent writers are what the codes' meanings rest on, which is why those row
 
 | Type | Depth | Meaning | Seen as | Grade |
 |---|---:|---|---|---|
-| 0 | 0 | 8 bits per pixel, colour index | display driver colour format `0`; the OpenGL driver also writes it at `sgcoicd.dll@0x69038b4d`, in a routine not identified here; no texture level uses it | inferred |
+| 0 | 0 | 8 bits per pixel, colour index | display driver colour format `0`; in the OpenGL driver, colour-index host data in `glDrawPixels` (`0x69038b4d`, the `GL_COLOR_INDEX` case) and `glReadPixels` (`0x69039400`), and a colour-index window buffer read as a source (`0x690229ca`); no texture level uses it | inferred |
 | 2 | 1 | 16 bits, red 5, green 5, blue 5, alpha 1 | texture RGB5 and RGB5_A1; colour buffer with 5 bits per component (`0b001001`, `0x12000000`, white `0xfffe`); host transfer source `GL_UNSIGNED_SHORT_5_5_5_1` | established (writers), inferred (layout) |
 | 3 | 1 | 16 bits, 4 bits per component | texture RGB4, RGBA2, RGBA4, R3_G3_B2; colour buffer with 4 bits per component (`0b001101`); transfer source `GL_UNSIGNED_SHORT_4_4_4_4` | same |
 | 4 | 2 | 32 bits, 8 bits per component | texture RGB8 to RGB16 and RGBA8 to RGBA16 (all stored as 8 bits); colour buffer with 8 bits per component (`0b010010`, `0x24000000`, red in the top byte); transfer source BGRA bytes (type 4 or 5 by a transfer-state flag the routine reads from `gc+0x3dd4` and `gc+0x3dd9`) | same |
@@ -55,9 +60,9 @@ independent writers are what the codes' meanings rest on, which is why those row
 | 6 | 0 | 8-bit luminance | texture LUMINANCE4 to 16; transfer source luminance bytes; also the display driver's draw-buffer format for text at 8 bits per pixel (`0x30100000`, descriptor 2 of the screen, colour index in bits 15:8 of the constant colour: [text](2d-blit-video.md#text)) | established (writers), inferred (layout) |
 | 7 | 1 | 16 bits, luminance and alpha, 8 each | texture LUMINANCE_ALPHA and the `LUMINANCEn_ALPHAn` formats; transfer source luminance-alpha bytes | same |
 | 8 | 0 | 8-bit alpha or intensity | texture ALPHA4 to 16 and INTENSITY4 to 16 (the environment's type field tells them apart, [below](#environment-word)); a transfer source of RGB bytes with a swizzle converter | same |
-| 9, 10 | 1, 2 | raw 16-bit and raw 32-bit word types, used for depth: `FetchDepth@0x6902d0ae` writes 9 with depth 1 for a 16-bit depth buffer and 10 with depth 2 otherwise; 9 is also set at `0x690389a4` and `0x69021e10`, and 10 is the type of a YCrCb host source drawn through the YCbCr-to-RGB matrix. In `coInitTexImageStore` the 9 written for the SGIX YCrCb formats is overwritten, so it is dead there | established (writers), inferred (depth) |
+| 9, 10 | 1, 2 | raw 16-bit and raw 32-bit word types, used for depth: `FetchDepth@0x6902d0ae` writes 9 with depth 1 for a 16-bit depth buffer and 10 with depth 2 otherwise; 9 is also set at `0x690389a4` (a pixel-path selector) and 10 is the type of a YCrCb host source drawn through the YCbCr-to-RGB matrix. At `0x690205d6` and `0x69021e10` a 9 written for a YCrCb source is at once replaced by 14, 15 or 10, so it is dead there | established (writers), inferred (depth) |
 | 14, 15 | 1 | YUV 4:2:2 forms | the display driver's YUV blit (`0x72100000`, `0x7a100000`: 14 for `YUY2` and 15 for `UYVY`, [2d-blit-video.md](2d-blit-video.md#6-directdraw-overlay-and-video)); the transfer routine when a YCrCb conversion is selected (14 for internal formats `0x81bd` and `0x85a3`, 15 for `0x81be` and `0x85a4`) | established (writers), inferred (that they are `YUY2` and `UYVY`), unknown (the engine's sample order: no shipped software depends on it) |
-| 1, 11 to 13 | | no immediate writer found; the writers that store a computed value were not all resolved, so "never written" is not established. Would settle it: read every store to the level record's `texelType` and to the transfer routines' type field (`coComputeTexLevelSize`, `coInitTexImageStore`, `__glCoLinearToTileXfer`, `__glCoTileToLinearXfer`) and resolve the computed ones | | unknown |
+| 1, 11 to 13 | | never written by the OpenGL driver: its stores of the transfer type (context `+0x2db88`) write 0, 2 to 10, 14 or 15, or copy the type of a level record or of a texture or buffer word, which hold the same codes. The one other source is a fall-back argument in `0x690229ca`, reached only by a buffer kind or window depth outside the ones that routine lists. The display driver's texture words use 0, 2, 4, 8, 14 and 15 ([2d-blit-video.md](2d-blit-video.md)). What the engine does with them is unknown: only a chip specification or a test on a real machine would say | | established (no writer), unknown (meaning) |
 
 A colour or depth buffer carries the same fields in its own words ([draw-and-buffers.md](draw-and-buffers.md#colour-depth-and-stencil-buffers)):
 `__glCoInitRGB` sets bits 30:25 of the draw-buffer descriptor to `0b001101` for 4 bits per component, `0b001001` for 5 and
@@ -82,8 +87,8 @@ record). Established for the table, inferred for the hardware meaning of each co
 | | | 1 | `GL_CLAMP` (the border colour is used) |
 | | | 2 | `GL_CLAMP_TO_EDGE_SGIS` (`0x812f`, `GL_SGIS_texture_edge_clamp`) |
 | 25:24 | wrap S | same codes | |
-| 23:20 | map height | | log base 2 of the level-0 height less twice the border |
-| 19:16 | map width | | log base 2 of the level-0 width less twice the border |
+| 23:20 | map height | | log base 2 of the base level's height less twice the border |
+| 19:16 | map width | | log base 2 of the base level's width less twice the border |
 
 The two debug strings the driver prints for the mipmap filters call code 3 "LINEAR_NEAREST" and code 4
 "NEAREST_LINEAR", which are the vendor's short names for the first-then-second filter (the minification filter
@@ -98,7 +103,7 @@ The mode word is an uninitialised local: a minification value outside the six, o
 
 | Bits | Field | Value |
 |---|---|---|
-| 31:28 | `maxLevel` | `min(round(maxLod), the object's maxLevel, the texture record's top level `p`)`, where `p` is shifted down as the base level rises (the shift count was read, its meaning is inferred) |
+| 31:28 | `maxLevel` | `min(round(maxLod), the object's maxLevel, p)`, where `p` is the texture record's `+0x60`, halved once for each significant bit of the base level number (the loop at `0x6901e13f` halves a copy of the base level and `p` together until the copy is 0). That `p` is the top level of the chain is inferred |
 | 27:24 | `minLevel` | `max(round(minLod), 0)`, where round is the sum with the context's `half` constant (`gc+0x2508`) truncated (`_ftol`) |
 | 23:21 | `lodFracSize` | 4 for a 1-D texture (the texture record's `dim` is 1), 3 otherwise; overridden by the variable `GLCOTEXLODFRACSIZE` |
 | 20:0 | | zero. The vendor's type declares a `lodBias` in 20:11 that nothing sets |
@@ -136,14 +141,22 @@ The `type` field is the base format class of the level, not its storage type: th
 The second word is the environment colour, packed as the border colour is (red top byte) from the environment state's
 four floats (`+0x4` to `+0x10`), sent only for BLEND and ADD. For ADD the routine then masks it by class: for RGB and
 LUMINANCE bases (classes 0 and 2) the alpha byte is cleared, for ALPHA (class 3) the three colour bytes are cleared, and
-other classes keep all four. Established for the packing; the reason is inferred (add of the colour only where the base
-format has it).
+other classes keep all four. Established for the packing and the masks.
+
+For function 4 the engine's arithmetic is inferred to be `Cv = Cf + Cc * Ct` on colour (`Cf` fragment, `Cc` environment
+colour, `Ct` texel). SGI's *OpenGL on Silicon Graphics Systems* (007-2392-003, chapter 8, texturing extensions) defines the
+`GL_ADD` environment of `SGIX_texture_add_env` as `Cf + Cc * Ct + Cb`; the driver advertises the name `GL_SGI_texture_add_env`,
+accepts no bias parameter (its environment setter at `0x69094462` takes only mode and colour), and sends and masks the
+environment colour, which a plain `Cf + Ct` would not need. The alpha result and the case of a zero environment colour (the
+GL default, which would make the texture add nothing) are unknown; a chip specification or a capture from a real machine
+would settle them.
 
 ## GL formats to storage
 
-`coComputeTexLevelSize@0x6901f596` (read in full; the jump table at `0x6901f9ee` and the 25-entry byte table at
-`0x6901fa12` decoded from the file) maps the format a program asks for to the format the engine stores and fills the level
-record. Established.
+`coComputeTexLevelSize@0x6901f596` (established, read in full; the jump table at `0x6901f9ee` and the 25-entry byte table at
+`0x6901fa12` decoded from the file) maps the format a program asks for to the format the engine stores. It fills the level
+record from the template at `0x690f3808`, takes the log2 of each size (calls at `0x6901f610` and `0x6901f61d` to `0x69075e5a`) and writes the type, depth and
+base-format class below.
 
 | Requested format | Stored as | Type / depth | Class | Bytes per texel |
 |---|---|---|---|---:|
@@ -206,20 +219,51 @@ use consecutive descriptors from the id the texture word names
 ## How texels get into texture memory
 
 A texture's pages come from the kernel driver (`coAllocTextureTiles@0x6901f0e1`, escape traffic as in
-[graphics-engine.md](graphics-engine.md)); the driver then writes the texels through one of three routes, chosen in
-`coInitTexImageStore@0x69020110` and `coStoreTexImage@0x690207ca`. The routines were read; the routing flags are
-global variables the vendor names and one environment variable sets:
+[graphics-engine.md](graphics-engine.md)); the driver then has the engine write the texels. The upload path first runs
+`coInitTexImageStore@0x69020110` (called at `0x6902167c`, read in full), which decides whether the engine can read the
+program's image as it is, then `coStoreTexImage@0x690207ca` (read through that decision), which draws it with
+`coXferTexImage@0x6902118a`.
 
 | Route | When | Grade |
 |---|---|---|
-| **Engine transfer** (`___dmaXferTextures`, default 1) | the source format and type are one the type list above can describe and the pixel-transfer state `coInitTexImageStore` tests allows it (the gates are transfer state, not capability flags); the full condition list was not decoded (reading `coInitTexImageStore@0x69020110` through to its last test would give it; the checks seen include an 8-byte multiple for the row and offset, `(x << depthShift) & 7`). Levels of 16 by 16 or less (the common tile) and levels where `width << level` is under 4 skip the engine transfer (`0x69020a7d`, `0x69020a87`, `0x6902089a`). The host image is described as a *linear* buffer (format-word bit 31 set) and a pixel-transfer packet sequence draws it into the tiled level; a rectangle is cut so that it does not cross destination row 4064 (`0xfe0`, `coXferTexImage@0x6902118a`) | inferred (routing, from partly decoded gates), established (the cut) |
-| **Host copy, then the same transfer** | the transfer is not possible for the source as given: the driver converts into the level's own host copy or a temporary (`GLCOTEXLOADSPANMODE` selects span-at-a-time copying) and, as for the default route, an engine transfer is what writes the texture pages; no routine stores into the tile pages by CPU | established |
+| **Engine transfer** (`___dmaXferTextures`, default 1) | the level is not in the common tile, `width << level` is at least 4, and the source passes the table below. The host image is described as a *linear* buffer (format-word bit 31 set) and a pixel-transfer packet sequence draws it into the tiled level; a rectangle is cut so that it does not cross destination row 4064 (`0xfe0`) | established |
+| **Host copy** | any other case: the driver converts into the level's own host copy or a temporary (`GLCOTEXLOADSPANMODE` selects span-at-a-time copying); no routine of this path stores into the tile pages by CPU | established |
 | **Hook** (`___vhdlLoadTextures`, default 0) | emits packet `0x9ed380e0` (`coVhdlTexImage`); a simulation aid, never on by default | established |
 
-The transfer route is the default (the global is initialised to 1 in the texture manager
-start-up, `__glCoInitTextureManager@0x6901c0ff`), and only the hook route is off. The hardware therefore has to read linear
-host memory as a texture and write a tiled one, and to convert 16 and 32-bit and YCrCb formats on the way with its colour
-matrix. A model that implements texturing from tiled levels only still has to honour the linear flag for uploads.
+The engine route starts with the level's own type and depth and replaces them by what the source needs. "Plain" below means
+that no colour scale, bias or map is set (context `+0x3dd4`) and no other pixel-transfer stage is on (`+0x3dd9`; that these
+are the imaging-subset stages is inferred). "Colour path" is `+0x2da7c`, set when the transfer state needs no host pass (it
+is empty, or the engine's colour matrix can do it); "two-pass" is `+0x2da7f`, which also admits a second-pass conversion.
+Alignment means the two source offsets the routine tests (`+0xc` and `+0x10` of the source record).
+
+| Source format, type | Conditions | Type sent |
+|---|---|---|
+| RGB, unsigned byte | colour path | 8 (three-pass route), or 5 when the level record's `+0x20` is set |
+| luminance, unsigned byte | colour path | 6 |
+| luminance-alpha, unsigned byte | colour path | 7 |
+| RGB or RGBA, unsigned short | colour path, no byte swap, offsets even; the driver converts first | 5 |
+| RGBA, 4:4:4:4 packed | colour path, no byte swap, offsets even | 3 |
+| RGBA, 5:5:5:1 packed | colour path, no byte swap, offsets even | 2 |
+| RGBA or `ABGR_EXT`, bytes or 8:8:8:8 packed | two-pass (the type 4 cases need the colour path), offsets a multiple of 4 | 4 or 5 by byte order ([pixel transfers](../../software/windows/opengl-pixel-transfers.md#channel-order-of-types-4-and-5)) |
+| BGRA | colour path, offsets a multiple of 4 | 4 (packed, unswapped) or 5, with the red-blue swap matrix |
+| YCrCb (`0x81bb`, `0x8318`), and any source taken as `0x8318`: every one with `+0x2da88` set, luminance-alpha with a YCrCb internal format | colour path, no byte swap, offsets a multiple of 4 | 14 or 15 by the internal format, else 10 |
+| anything else | | host copy |
+
+That table applies to 16 and 32-bit RGB and RGBA levels that are not in the common tile. Alpha, luminance, intensity and
+luminance-alpha levels take the engine route only for a plain source in their own format (alpha, luminance, luminance,
+luminance-alpha, all unsigned byte). For an RGBA4 or RGB5_A1 level the driver's host copy, when it makes one, is RGBA bytes
+and the engine packs them down. The byte swap is the unpack swap flag (`+0x19ec`, read as such from how it exchanges types
+4 and 5). Every condition is established as written; what each flag means is inferred.
+
+Two more cases from `coStoreTexImage`. The byte `+0x20` of a level record is bit 0 of the fifth word the tile allocation
+(escape `0x53`) returns, and the driver's debug text ties it to "ECC". On such a level, when the x offset in bytes and the
+row length both have low bits set (their AND has a bit in 2:0), the driver transfers through `0x690212e6` in place of
+`coXferTexImage`, first giving up the engine route there if the source needs the second-pass converter `0x6903afa2`. If the transfer routine
+returns false the driver falls back to the host copy.
+
+The hardware therefore has to read linear host memory as a texture and write a tiled one, converting 16 and 32-bit and YCrCb
+formats on the way with its colour matrix. A model that implements texturing from tiled levels only still has to honour the
+linear flag for uploads.
 
 ## Limits
 
@@ -243,3 +287,36 @@ meaning of `lodFracSize` are unknown.
 [questions/open-questions.md](../../questions/open-questions.md#texture-and-pixel-pipeline-what-the-shipped-software-does-not-settle)
 lists each with the next route.
 The SGI patents read for the texture caches and the minified-texture cache ([family-comparison.md](family-comparison.md#7-sgi-patents-of-the-period)) describe other engines and say nothing of `lodFracSize`, filter precision or rounding.
+
+## Behaviour checklist
+
+The questions of the device checklist, for texturing. The [subsystem checklist](README.md#behaviour-checklist) covers the rest.
+
+| Section | Answer |
+|---|---|
+| register map | [The three packets](#what-the-driver-sends) and their words from [format](#word-1-format) to [environment](#environment-word) |
+| reset values | Unknown: the driver sends every texture word before it enables texturing, so none is shown; would be settled by a chip specification or a register dump from a real machine |
+| bring-up sequence | [What the driver sends](#what-the-driver-sends) and [how texels get into texture memory](#how-texels-get-into-texture-memory) |
+| interrupts | Not applicable: texturing raises none of its own |
+| DMA and descriptor formats | [Tile geometry](#tile-geometry-of-a-level) and [upload routes](#how-texels-get-into-texture-memory) |
+| byte order | [Type codes](#type-codes) |
+| error behaviour | Unknown: what the engine does with unused type, filter or wrap codes; would be settled by a chip specification or a test on a real machine |
+| timing and ordering | [Waits before texture memory is reused](../../software/windows/icd-completion-points.md) |
+| revision differences | Unknown: whether any chip revision samples differently; would be settled by a chip specification. The NT 4.0 and Windows 2000 drivers share the format table (byte search) |
+| software expectations | [What the driver sends](#what-the-driver-sends) and [limits](#limits) |
+| pixel formats and arithmetic | [Type codes](#type-codes), [formats to storage](#gl-formats-to-storage) and [environment](#environment-word) |
+| algorithms | [Tile geometry](#tile-geometry-of-a-level) and [what the engine does](#what-the-engine-does-with-the-words) |
+| errata and driver workarounds | [Uninitialised words](#word-4-border-colour) and [the colour-depth test](#gl-formats-to-storage) |
+| board wiring | Not applicable: no board signal |
+
+## Cold read
+
+Last read at 66d7a572cf12 on 2026-12-28: 5 gaps fixed, 6 hardware-only, 4 model approximations listed below.
+Hardware-only: texel and tile order inside a level; filter weights, level-of-detail rounding and `lodFracSize`; the blend and
+axis order at a border and where a bordered upload's extra texels land; the alpha result of function 4; what type codes 1 and
+11 to 13 and unused filter or wrap codes do; which level is sampled when magnifying with a minimum level above 0.
+
+- Function 4 (`GL_ADD`) sums `Cf + Ct`, saturating, and ignores the environment colour, where the page infers `Cf + Cc * Ct`.
+- Sampling arithmetic is the model's own: 8-bit linear weights, level of detail from the largest texel step, levels blended in eighths.
+- Level `k` and the shared small-level rows follow the driver's descriptors, with row-major tiles.
+- A border colour is classed by base format and tested per axis; bordered texels are not stored.
