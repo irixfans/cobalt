@@ -28,27 +28,27 @@
     },
     {
       "address_unknown": 0,
-      "done": 13,
+      "done": 14,
       "grades": {
         "located": 1,
-        "named-only": 8,
+        "named-only": 7,
         "no-software-dependency": 0,
-        "understood": 13,
+        "understood": 14,
         "undocumented": 319
       },
       "multi_unit": 0,
       "out_of_scope": 0,
       "partial": 1,
-      "pct_done": "3.8",
+      "pct_done": "4.1",
       "pct_mentioned": "6.5",
-      "pct_partial_or_done": "4.1",
+      "pct_partial_or_done": "4.4",
       "reused": 0,
       "rows": 341,
       "shared_address": 0,
       "table": "functions in nt4-5.2.4/sgcodd.dll",
       "templated": 0,
-      "to_do": 327,
-      "understood_distinct": 8,
+      "to_do": 326,
+      "understood_distinct": 9,
       "understood_with_open": 1
     },
     {
@@ -689,13 +689,13 @@
     {
       "address_unknown": 0,
       "copies": 17832,
-      "copies_done": 109,
-      "done": 89,
+      "copies_done": 110,
+      "done": 90,
       "grades": {
         "located": 5,
-        "named-only": 138,
+        "named-only": 137,
         "no-software-dependency": 0,
-        "understood": 89,
+        "understood": 90,
         "undocumented": 17525
       },
       "multi_unit": 0,
@@ -710,17 +710,17 @@
       "shared_address": 0,
       "table": "functions",
       "templated": 0,
-      "to_do": 17663,
-      "understood_distinct": 45,
+      "to_do": 17662,
+      "understood_distinct": 46,
       "understood_with_open": 4
     },
     {
-      "done": 49,
+      "done": 50,
       "grades": {
         "located": 2,
-        "named-only": 88,
+        "named-only": 87,
         "no-software-dependency": 0,
-        "understood": 49,
+        "understood": 50,
         "undocumented": 17143
       },
       "out_of_scope": 0,
@@ -732,8 +732,8 @@
       "rows": 17282,
       "table": "functions (distinct names)",
       "templated": 0,
-      "to_do": 17231,
-      "understood_distinct": 44,
+      "to_do": 17230,
+      "understood_distinct": 45,
       "understood_with_open": 2
     },
     {

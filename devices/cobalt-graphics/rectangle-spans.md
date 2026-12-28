@@ -1,8 +1,10 @@
 # Cobalt graphics: primitive type 6, the rectangle-span primitive
 
 What the shipped software sends under primitive type 6 (the primitive-mode word `0xc0008000`), who sends it and when, and
-what an engine has to draw for it. Back to the [overview](README.md). The words are in [packet-set.md](packet-set.md), the
-mode word's fields in [draw-and-buffers.md](draw-and-buffers.md#primitive-mode-word), the rest of the 2D packet streams in
+what an engine has to draw for it. Also asked for as: rectangle spans, `vFillRectSpans`, stipple spans, and the
+hatch-brush or monochrome-pattern path fill of the NT display driver. Back to the [overview](README.md). The words are in
+[packet-set.md](packet-set.md), the mode word's fields in
+[draw-and-buffers.md](draw-and-buffers.md#primitive-mode-word), the rest of the 2D packet streams in
 [2d-blit-video.md](2d-blit-video.md). The 2D page ([operations](2d-blit-video.md#4-operations)) and row 17 of the
 [guest-visible list](../../software/windows/guest-observable-gaps.md) point here for what type 6 draws.
 
@@ -46,10 +48,9 @@ is inferred from the field names, as for the other types.
 
 ### 3.1 `vFillRectSpans`
 
-NT 4.0 5.2.4 `0x1153e` to `0x116f4` (read in full). Windows 2000 5.2.4 `0x1142e` (the header sequence and the
-`0xc0008000` store at `0x1150d` checked; not read in full). April 1999 build: the routine that stores `0xc0008000` at `0x11800`
-begins at `0x11750` (the build keeps no frame pointer; the start is the first instruction after the preceding `int3`; the
-sequence of header words around the store matches the 5.2.4 routine; not read in full).
+NT 4.0 5.2.4 `0x1153e` to `0x116f4`, Windows 2000 5.2.4 `0x1142e` to `0x115e4` (the same instructions with the device
+offsets moved by 4 bytes) and April 1999 `0x11750` to `0x1192b` (compiled without a frame pointer, first span unrolled),
+all read in full, send the same words. Established.
 
 It is a span callback with five arguments (`ret 0x14`): the device, a count, a pointer to the spans, and two words it does not
 read. A span is **16 bytes: left x at `+0`, y at `+4`, right x at `+8`; the word at `+0xc` is not read** (so the entry is not a
@@ -65,8 +66,15 @@ rectangle: its bottom is never used). `x` and `y` are integers turned into float
 5. for each span, two vertices, each `0x18a33060, x, y` with the same y: first `(left, y)`, then `(right, y)`
    (`0x11684` to `0x116d5`).
 
-The sibling `vFillSpans@0x11384` (solid fills) and the textured sibling `0x116f8` (colour pattern fills) have the same
-structure with the type 1 word `0x20008000`; `vFillSpans` stores the same x and y values. Established.
+`vFillSpans@0x11384` (NT 4.0, `0x11384` to `0x1153a`, read in full), called from `DrvFillPath` as the brush callback, fills
+solid-brush spans: for every 16-byte span it emits a left and a right vertex on the same row under the line word
+`0x20008000`, after the clip rectangles, window origin and fill colour (mode word stored at `0x11463`, vertices from
+`0x114ca`), appending to the open packet node without dispatching it. Established.
+
+`vFillRectSpans@0x1153e`, called from `DrvFillPath` for a monochrome brush, emits the same left and right vertex per span as
+`vFillSpans`, but under the type 6 word `0xc0008000` (stored at `0x1161d`, vertices from `0x11684`), so that the engine
+applies the loaded 8 by 8 stipple. Established for the words written; the stipple effect is inferred. The textured sibling
+`0x116f8` (colour pattern fills) uses `0x20008000`.
 
 **Caller.** `DrvFillPath@0x23612` (seven arguments, `ret 0x1c`; Windows 2000 `0x23138`). For a path that `bFastFill` declined it
 walks GDI's active edge table scan line by scan line and builds the span array at `0x24074` to `0x2408d`: for each pair of
@@ -84,12 +92,14 @@ phases; the y phase's bit 2 is applied by swapping the two dwords when the patte
 byte** (the table at `0x30c1c`, GDI's most significant bit leftmost becomes the engine's least significant bit leftmost),
 keeps the translation entry for a clear bit at `+4` and the one for a set bit at `+8` of the brush, and stores `vFillStip`
 (`0x12282`) as the brush's own fill routine at `+0xc`. Established (the loop at `0x17ab9` to `0x17b26` read in full).
-The `DrvFillPath` mono route sends the pattern as `0x04a42040` with the two dwords selected by
-`(brush origin x & 7) + 8 * (brush origin y & 3)` and swapped when bit 2 of the origin y is set (`0x23bf9` to `0x23c5b`).
-Established.
+`DrvFillPath` stores the brush's set-bit word at device `+0x730`, unchanged at 8 and 32 bits per pixel and spread to the
+32-bit form at 16 (`0x23a86` to `0x23ac5`; Windows 2000 `0x23a1c`, April 1999 `0x28276`). Its mono route sends the
+pattern as `0x04a42040` with the two dwords selected by `(brush origin x & 7) + 8 * (brush origin y & 3)` and swapped when
+bit 2 of the origin y is set (`0x23bf9` to `0x23c5b`). Established.
 
 GDI hands a hatch brush to the driver as an 8 by 8 one-bit bitmap, so hatch brushes and any two-colour 8 by 8 brush take this
-route (inferred from GDI's documented interface; `win32k.sys` is not held).
+route (inferred from GDI's interface; `win32k.sys` has not been read). An engine model does not depend on it: it draws
+whatever packets arrive.
 
 ### 3.2 `vStipTrapezoid`
 
@@ -121,6 +131,12 @@ the word at device `+0x72c`, and `0x18e84020` with the colour at `+0x730` (`0x22
 slopes' remainders zero) skips the line when `left >= right` (`0x226bd`); the general path skips it only when `left > right`
 (`0x228ed`), so a row with `left == right` sends a pair with equal x. The solid routine skips such a row (its test is
 `left > right - 1`, `0x22212`, `0x22442`). Established.
+
+An equal pair does happen. `bFastFill` starts both edges at the same top vertex (`0x23483` to `0x235d4`), with x and the
+first scan line each rounded up from 28.4 fixed point, so a pointed apex on an integer x and y gives `left == right` on the first
+row, and the sloped edges send it to the general path. The Windows 2000 routine (`0x22608`) is the same instructions as
+NT 4.0's apart from addresses and device offsets; April 1999 (`0x269e0`) has the same packets and the same two skip tests
+(`left >= right` fast, `left > right` general). Established.
 
 The same function sets the packets that precede both senders (`0x22b63` to `0x22e6b`; for `DrvFillPath` `0x23a81` to `0x23c63`),
 in this order:
@@ -157,8 +173,8 @@ At 8 bits per pixel the colours are palette indices, passed in the low byte with
    trapezoid routines run the same edge walker on the same outlines. For the two to cover the same pixels, the type 1 line
    with bit 27 reaches its last vertex and the type 6 pair does not. Inferred. Consistent with the end-exclusive rule the
    OpenGL transfer lines depend on ([line ends](../../software/windows/engine-clip-degenerate-and-line-ends.md#4-is-a-textured-line-in-pixel-transfer-mode-end-exclusive)).
-   An equal pair (`left == right`) therefore draws nothing. Inferred; the one case that would show a difference is the
-   general path of `vStipTrapezoid` (3.2).
+   An equal pair (`left == right`) therefore draws nothing, as GDI's left-inclusive, right-exclusive fill rule needs for the
+   apex row that `vStipTrapezoid` can send ([3.2](#32-vstiptrapezoid)). Inferred.
 4. **Rows.** y is the pixel row, with no half-pixel offset: the y words are exact integers, as for the type 1 transfer lines.
 5. **Pairing.** Vertices pair up independently, `(v0, v1)`, `(v2, v3)`, up to `0xa4` pairs after one mode word, like the separate
    segments of type 1 and not like a strip. Inferred (the drivers never send an odd count).
@@ -168,34 +184,35 @@ At 8 bits per pixel the colours are palette indices, passed in the low byte with
    `0x23728` to `0x237aa`) one rectangle per entry; a more complex clip is refused and left to GDI (`0x236d5`). Each rectangle
    is minimum `(top + yOffset) << 16 | (left + xOffset)` and maximum `(bottom + yOffset - 1) << 16 | (right + xOffset - 1)`,
    inclusive. The driver sends the origin `yOffset << 16 | xOffset` in the same node, and the span loop at `0x24074` to `0x2408d`
-   adds no offset to the path's x and y (the edge-table builder at `0x241d0` was not read), so the clip is expressed after the
+   and the edge-table builder (`0x241d0`, `0x24296`) add no offset to the path's x and y, so the clip is expressed after the
    origin is added. Established for what is written; inferred for the engine's reading, and the only shipped path that sends clip
    rectangles together with a non-zero origin.
 7. **Stipple, colours and logic operation.** A set bit of the pattern writes the colour of `0x18e84020`; a clear bit writes the
    colour of `0x91ca1020` when pixel-pipe mode bit 15 is set and leaves the pixel alone otherwise (the polygon stipple as a mask).
-   Whether the logic operation (pixel-pipe mode bit 24) applies to the written pixel as for other primitives is inferred, not seen to differ.
-   The pattern position of a pixel is `(x & 7, y & 7)` with x and y after the origin (inferred; the anchoring is listed under
-   the unknowns); the driver has already rotated the brush by its origin ([3.1](#31-vfillrectspans)). The bit order inside a byte is least significant bit leftmost (the driver reverses it).
+   The logic operation (pixel-pipe mode bit 24) is taken to apply as for other primitives (inferred; the drivers send it for these fills).
+   Byte `k` of the two words (word 1 low byte first) covers rows with `y & 7 = k` and bit `b` the columns with `x & 7 = b`,
+   as the OpenGL sender also has it ([polygon stipple](draw-and-buffers.md#polygon-stipple); inferred). The driver has
+   already rotated the brush by its origin ([3.1](#31-vfillrectspans)). Whether x and y are taken before or after the window
+   origin is unknown.
 
 ### Ordered checklist for an engine model
 
 1. Latch the draw-buffer format, the logic operation, the pixel-pipe mode word (bits 24, 15, 14), the constant colour, the background
    colour, the 8 by 8 stipple, the clip rectangle(s) and the origin, as they arrive.
-2. On a primitive-mode data word with bits 31:29 equal to 6, select "span pairs". Ignore bit 15 and the width field of the primitive-mode word (unknown whether the engine reads them; the drivers always send 1); take bits
-   28, 27 and 14:13 as zero (the drivers send them zero).
+2. On a primitive-mode data word with bits 31:29 equal to 6, select "span pairs". Ignore bit 15, the low bit of the width field
+   (unknown whether the engine reads it; the drivers always send 1); take bits 28, 27 and 14:13 as zero (the drivers send
+   them zero).
 3. Collect vertices; each `0x18a33060` has two floats, x then y.
 4. For each complete pair, require equal y (the drivers guarantee it; draw nothing and note the case otherwise); round
    nothing (the values are exact integers).
 5. Add the origin to x and y. Draw row `y` for integer `x` with `x0 <= x < x1`; nothing if `x1 <= x0`.
 6. Drop pixels outside the window's clip rectangles (after the origin), and outside the colour buffer.
-7. For each remaining pixel, read stipple bit `(y & 7) * 8 + (x & 7)` of the 64-bit pattern with the bit order above (inferred:
-   verify against the first dword of `0x04a42040` being rows 0 to 3).
+7. For each remaining pixel, read stipple bit `(y & 7) * 8 + (x & 7)` of the 64-bit pattern, word 1 being bits 31:0 (byte
+   order as in item 7 above; inferred).
 8. Set bit: foreground colour. Clear bit: background colour if pixel-pipe mode bit 15, else skip. Apply the ROP2 word if pixel-pipe mode bit 24.
-9. Write the colour in the draw buffer's format: at 8 bits per pixel the low byte of the register.
-10. Count it as drawn: no fragment output is expected; log the vertex-count parity and pairs with unequal y.
-
-Step 7's pattern-bit order is the least settled part: the order inside the two dwords is read from how `DrvFillPath` swaps them for
-a y phase of 4 and above, not from any engine document.
+9. Write the colour in the draw buffer's format. The registers hold the 32-bit form (red 31:27, green 23:19, blue 15:11)
+   for a 16 bits per pixel buffer, red in the top byte for 32 bits per pixel, and the palette index in the low byte at 8.
+10. Log an odd vertex count and pairs with unequal y; the drivers send neither.
 
 ## 5. Who does not send it
 
@@ -214,19 +231,20 @@ a register from a variable the scan did not trace would escape it.
 ## Still unknown, and what would settle it
 
 - **The engine's real behaviour for type 6.** Everything in section 4 is inferred from substitution with other primitives.
-  Nothing shipped reads a type 6 pixel back and no engine description is held. Route: a published description of the engine
-  (the white paper, [board data](board-data.md), and the patents of the period, [family comparison](family-comparison.md#7-sgi-patents-of-the-period), do not give one).
-- **Whether bit 27 means "closed" and so draws both ends, or the end rule differs by primitive type.** The solid trapezoid
-  (type 1, bit 27, last vertex `right - 1`) and the stipple trapezoid (type 6, last vertex `right`) cover the same pixels only
-  under one of these readings. Route: a published engine description naming the mode word's bits (the white paper does not, [board data](board-data.md)).
-- **Equal-x pairs.** The general path of `vStipTrapezoid` sends them; the solid walker never does. Route: read the edge walker's stepping
-  (`0x226b8` to `0x2274b`, `0x228ed`) to see whether a convex outline can give `left == right` on a row; if it can, only an engine description decides what is drawn.
-- **Whether bit 15 / the width field matters for type 6.** The drivers always send 1. Route: an engine description; a model can ignore the field.
-- **The stipple's bit order inside the two dwords and its anchoring** (to the pixel position after the origin versus the
-  window). The polygon stipple of OpenGL is sent with the same packet and the same bit reversal
-  ([packet-set.md](packet-set.md)), which fixes the byte-internal order; the row order of the two dwords is read from the swap only.
-  Route: an engine description, or comparing the OpenGL driver's polygon-stipple upload (the routine that sends `0x04a42040`) with the swap in `DrvFillPath` (`0x23bf9` to `0x23c5b`).
-- **Which GDI calls produce the monochrome path fills at run time** (a hatch-brush ellipse, pie or polygon is the usual).
-  `win32k.sys` is not held; route: an NT 4.0 install tree.
-- **The Windows 2000 and April 1999 `vFillRectSpans` and `vStipTrapezoid` bodies** were checked by the header sequence and the
-  type 6 store only; route: the same full read at `0x1142e`, `0x22608` and `0x11750`, `0x269e0`.
+  Nothing shipped reads a type 6 pixel back and no engine description is held. Route: an engine specification (the white
+  paper, [board data](board-data.md), and the patents of the period, [family comparison](family-comparison.md#7-sgi-patents-of-the-period), do not give one).
+- **The end rule**: whether x1 is excluded, what an equal pair draws, and whether bit 27 means "closed" and so draws both
+  ends of a type 1 line. Route: an engine specification.
+- **Whether the engine reads bit 15 (the width field) for type 6.** The drivers always send 1. Route: an engine specification.
+- **Whether the logic operation applies to type 6 pixels** as to other primitives. The drivers send it for these fills.
+  Route: an engine specification.
+- **Whether the stipple phase comes from x and y before or after the window origin**, and whether byte 0 is the row with
+  `y & 7 = 0` as both drivers assume. Route: an engine specification.
+
+## Cold read
+
+Last read at 123ab97 on 2026-12-28: 7 gaps fixed, 5 hardware-only, 0 model approximations listed below.
+
+No emulator model or manual page for this primitive exists yet. The hardware-only gaps: x1 exclusion and the equal-pair
+result; the meaning of bit 27 for line ends; whether bit 15 is read for type 6; the coordinates and row order the stipple
+phase is taken from; and whether the logic operation applies to type 6 pixels as to other primitives.
