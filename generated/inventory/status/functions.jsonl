@@ -51,7 +51,7 @@
 {"doc":"references/windows-files.md#image-identity-the-nt-40-524-miniport","grade":"named-only","row":4076,"section":"Image identity: the NT 4.0 5.2.4 miniport","state":"To do"}
 {"doc":"software/windows/nt-swap-tile-flip.md#what-a-swap-does","grade":"named-only","row":4077,"section":"What a swap does","state":"To do"}
 {"doc":"references/windows-files.md#image-identity-the-nt-40-524-miniport","grade":"named-only","row":4078,"section":"Image identity: the NT 4.0 5.2.4 miniport","state":"To do"}
-{"doc":"devices/cobalt-graphics/graphics-engine.md#link-word-flags-what-the-software-expects-of-the-engine","grade":"named-only","row":4079,"section":"Link word flags: what the software expects of the engine","state":"To do"}
+{"doc":"devices/rendering-engine/README.md#behaviour-not-on-the-other-pages","grade":"understood","row":4079,"section":"Behaviour not on the other pages","state":"Done"}
 {"doc":"references/windows-files.md#image-identity-the-nt-40-524-miniport","grade":"named-only","row":4081,"section":"Image identity: the NT 4.0 5.2.4 miniport","state":"To do"}
 {"doc":"software/windows/miniport-restart-and-idle.md#2-0x18094-pick-the-next-thing-for-the-engine","grade":"named-only","row":4092,"section":"2. `0x18094`: pick the next thing for the engine","state":"To do"}
 {"doc":"references/windows-files.md#image-identity-the-nt-40-524-miniport","grade":"named-only","row":4108,"section":"Image identity: the NT 4.0 5.2.4 miniport","state":"To do"}
