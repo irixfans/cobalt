@@ -1,7 +1,9 @@
 # Cobalt rendering engine: register window, packet queue, interrupts
 
 How software feeds the Cobalt rendering engine (also called the Cobalt 3D engine, 3D packet engine or graphics engine, in the
-SGI Visual Workstation 320 and 540 and the SG320 and SG540 system types). Back to the [overview](README.md). Everything here comes from one
+SGI Visual Workstation 320 and 540 and the SG320 and SG540 system types; also "the RE", after the miniport's name for its
+interrupt pin, and "the engine window" at `0xc8000000`). Back to the [overview](README.md); the engine's behaviour checklist is on
+the [rendering-engine page](../rendering-engine/README.md#behaviour-checklist). Everything here comes from one
 place, the Windows NT 4.0 miniport `sgcomp.sys` v5.2.4 and its symbols, read function by function; no public document
 describes this block and Linux never drove it (SGI's hardware OpenGL for Linux was a 1999 demonstration that was not
 released, per SGI engineers' posts in comp.sys.sgi.admin, 2004). Where a register is named below the name is mine unless
@@ -111,12 +113,12 @@ texture memory is read live, with ordering in stream order, is inferred. **Unkno
 does the hardware fetch linked lists or vertex arrays from RAM?** Per vertex, one header dword (`0x18a33060` or `0x18c33060` plus the
 attribute mask) and the attributes the mask names, 3 to 14 dwords (12 to 56 bytes); per `glBegin`, the mode packet `0x18002020`
 with one payload dword unless the last mode word is unchanged. The generated code lives in the process heap (the driver imports no
-`VirtualAlloc`), so an address like `0x01af2ee7` is a heap address, not an image address, and the generator's back end that turns its
-intermediate records into x86 was not read, so the byte template of the routine itself is unknown. The hardware fetches the
+`VirtualAlloc`), so an address like `0x01af2ee7` is a heap address, not an image address. The generator's back end that turns its
+intermediate records into x86 was not read; the engine sees only the stores, whose header words the builders pass as immediates
+(inferred). The hardware fetches the
 linked list of nodes in the pool by DMA; no packet the driver emits carries an index list or a vertex-array address, so
 vertices always go through the pool. Established for what the driver stores; the engine's capabilities beyond the driver's use are
-unknown ([vertex stream page](../../software/windows/w2k-icd-vertex-stream.md#short-answers)). Would be settled by reading the
-generator's back end, or a dump of a generated routine from a running guest.
+unknown, and would be settled by the engine's specification ([vertex stream page](../../software/windows/w2k-icd-vertex-stream.md#short-answers)).
 
 **Which accesses sit on the hot paths, with widths, ordering and posted-write dependence?** Every register access of the NT drivers is a
 32-bit uncached load or store, with no barrier; byte loads appear only on the display back end's live-copy and freeze bits.
@@ -148,7 +150,7 @@ at the display back end's ID. Accesses seen are 32-bit. Offsets are from the bas
 | `0x0c000` to `0x0c1ff` | 64 entries of 8 bytes | buffer descriptors: entry `k` describes the buffer whose descriptor id is `k`, the id the colour, depth and texture format words carry; each is the vendor's `CoTlbDescReg` ([packet-set.md](packet-set.md#texture-table-packets-class-11)). `pCoInitializePacketPool` (before `CoInitHw`) writes all 64 entries with the packet pool's descriptor, `CoInitHw` entry 0 again, and `CobaltStartIO` writes entry 2 as `(GlobalBuffers[2]->cgb_tlbdesc & 0x1fffff) \| 0x4000000` (slot 32) when it maps the global buffer; entries for later buffers are loaded by class `11` packets at position `0x1800 + k`. Start-up writes every entry with the pool's descriptor, not a physical base | inferred (access and reading) |
 | `0x10000` | start and position | write: `idle_count \| (position << 12) \| 0x800`, where the idle count is the adapter field the vendor names `pktIdleCount` (set to 2 once, in `CoInitHw`, and never changed) and the position is a node position in 32-byte units from the pool base (`pCoContextSwitch@0x169ce`..`0x169d6`, the event routine at `@0x1813c`); `CoInitHw` writes `0xfffff040` (position `0xfffff`, `0x40` in the idle-count bits, bit 11 clear, so it is not a start). Read: the interrupt handler also loads it first and discards the result (`CoInterruptHandler`, `sgcomp.sys@0x17bfa`), an access a model must accept; otherwise bits `[31:12]` are the node position the engine is at; the stop-event routine shifts right 12, tests it with `CoIsUserPktOffset` (a position outside the node's two context-switch page ranges) and, when it reads 0, uses the chain register `0x185c0` instead. The field is a packet position, not a context number (the saved value is the rendering node's `savedPktOffset`, `+0x108`) | inferred |
 | `0x10008` | doorbell | write `0x400` from three routines, under different conditions (read as "stop and interrupt", [restart page](../../software/windows/miniport-restart-and-idle.md#6-the-ten-millisecond-tick-and-the-doorbell)). `CoSetChunk@0x190e3` (work appended to a node whose `flags` bit 1 is set, read here as "not deferred": the flag is unnamed, so that meaning is inferred) and `CoProcessTimeoutEvent@0x182f8` (timer event, no re-idle pending) write it when the current queue (`currentQueue`) is 2, a node is in the hardware (`inHwRNode`) and that node's `chunkCount` is 0. `CoSuspendRNode@0x18e0c` does not test the queue or the node in hardware: it writes it when the node's status (`nodeStatus`) has bits 3:1 clear, its `chunkCount` is below 1, status bit 9 is clear and the status byte above bit 7 is non-zero. "Current queue is 2" names the `currentQueue` value, not the registry-selected `schedulerMode` | inferred |
-| `0x10018` | interrupt cause | `CoInterruptHandler` reads it (zero is "not mine"), masks the value with `0x60000000`, writes 0 and re-reads until the masked bits differ from what it read. `pCoContextSwitch@0x16951` polls bit 31 until it reads set and then writes `0x7fffffff` (only when another context was running when the switch began). `CoInitHw` writes 0. `pCoWaitForEvent` does not touch it: it waits on a serial number stored by the stop event | inferred |
+| `0x10018` | interrupt cause | `CoInterruptHandler` reads it (zero is "not mine"), masks the value with `0x60000000`, writes 0 and re-reads until the masked bits differ from what it read. `pCoContextSwitch@0x16951` polls bit 31 until it reads set and then writes `0x7fffffff` (only when another context was running when the switch began). `CoInitHw` writes 0. `pCoWaitForEvent` does not touch it: it waits on a serial number stored by the stop event. A write clears the bits written 0 and keeps the bits written 1 (the handler's 0 clears all, the switch's `0x7fffffff` only bit 31); the engine interrupt line is up while a cause in bits 30:29 is also enabled, and bit 31 alone does not raise it | inferred |
 | `0x10020` | interrupt enable | `CoInitHw` writes `0x60000000` (both causes on) | inferred |
 | `0x18138`, `0x18140` | read | read into the packet being built after a header word `0x84e44040`, which is the scissor box packet the OpenGL driver writes ([packet-set.md](packet-set.md)): the two registers are the scissor minimum and maximum corner. `CoBuildWinparamsPacket` does this only when its restart argument is set, that is when the incoming node is the one already in the hardware (`local_8 == 0` in `pCoContextSwitch`) and the window's `drawIncarn` differs from the node's (the call at `0x166c9` is behind the compare at `0x1669b`); on a real switch the packet is built without the read and the engine's own dump (through `0x18800`) is the only save. The pair is neither saved and restored across a context switch nor an instrument counter | inferred (header `A` = `0x427` maps to this offset; the miniport and the ICD agree on the packet) |
 | `0x185c0`, `0x185c8` | read | on a stop interrupt (whatever the cause): `((R185c0 & 0xfff) << 12 \| (R185c8 & 0xfff))` is a 24-bit sequence number and `R185c8 >> 12` the node position; if bit 23 of the sequence is set the driver keeps its low 20 bits in the rendering node's `serialOnRemove`, otherwise it reads dword 3 of the node at that position (the sequence number the ICD stored there) and keeps its low 20 bits (both the OpenGL driver's `DispatchCurrentPkt` and the display driver's `pulGetPacket` put `0x800000` in the sequence word of every chain packet they write, so that second path is not taken for their chains); a zero node position only counts a stop (`idleCount` is bumped, otherwise it is cleared) (`CoProcessCobaltEvent@0x17f88`..`0x18027`). These are the two registers the chain packet `0x97000040` writes (next node, this node); `pCoContextSwitch@0x169bc` writes 0 to `0x185c8` when the incoming node is already the one in hardware (a restart with no switch) | inferred |
@@ -167,10 +169,12 @@ The display back end also uses `0x10000`, `0x10018` and `0x10020` in its own blo
 ## CPU aperture windows at `0x80000000`
 
 The NT 4.0 miniport reaches buffers through a second set of physical windows, one per buffer descriptor id, apart from the
-register window above. Everything below is the NT 4.0 miniport `sgcomp.sys`, the 5.2.4 build unless a build is named (the routines at `0x150b0` and `0x15206` sit beside the April 1999 build's map calls and their build was not recorded); the two NT 4.0 HALs, the Windows 2000 HAL and the PROM
+register window above. Everything below is the NT 4.0 miniport `sgcomp.sys`; the two NT 4.0 HALs, the Windows 2000 HAL and the PROM
 contain nothing like it, and the Windows 2000 frame buffer drivers take a RAM base from the registry instead
 ([w2k-display-drivers.md](../../software/windows/w2k-display-drivers.md)). Grades: the driver's behaviour is established where the whole routine was read; what
 the hardware does with these addresses is inferred, because no document describes them.
+
+The addresses in this section without a build named are the April 1999 build's.
 
 **What the driver maps. Established.** `pCoInitializePacketPool` (the routine that also fills the 2048-entry table above) makes four
 `MmMapIoSpace` calls of `0x1000000` (16 MiB) each, in this order, at physical `0x80000000`, `0x82000000`, `0x85000000` and `0x86000000`
@@ -179,21 +183,21 @@ the hardware does with these addresses is inferred, because no document describe
 is the kernel's) and, if that returns null, again with 0 (uncached); if both fail the routine fails and the engine is not brought up. The window address is `0x80000000 + (descriptor id << 24)`, and the ids are the ones the
 display driver sets in `bInitializeModeFields` ([2d-blit-video.md](2d-blit-video.md)):
 
-| Window | Id | Buffer | Kept at |
-|---|---|---|---|
-| `0x80000000` | 0 | the packet pool (descriptor 0; the pool is bank 0 of the graphics memory, up to 16 tiles of 1 MiB) | pool record `+8` |
-| `0x82000000` | 2 | the front buffer and GDI's default draw target | device extension `+0xd4c`, reply word `+0x38` |
-| `0x85000000` | 5 | the 8-bit overlay plane | device extension `+0xd50`, reply word `+0x3c` |
-| `0x86000000` | 6 | the stereo right-eye front buffer (April 1999 build, whose right-eye ids sit one lower; inferred, [2d-blit-video.md](2d-blit-video.md)) | device extension `+0xd54`, reply word `+0x40` |
-| `0x87000000` | 7 | the stereo right-eye front buffer (both 5.2.4 builds) | not recorded here |
+| Window | Id | Buffer | Kept at, April 1999 | Kept at, NT 4.0 5.2.4 |
+|---|---|---|---|---|
+| `0x80000000` | 0 | the packet pool (descriptor 0; the pool is bank 0 of the graphics memory, up to 16 tiles of 1 MiB) | pool record `+8` | pool record `+8` (`@0x159c2`) |
+| `0x82000000` | 2 | the front buffer and GDI's default draw target | extension `+0xd4c`, reply `+0x38` | extension `+0x116c`, reply `+0x40` |
+| `0x85000000` | 5 | the 8-bit overlay plane | extension `+0xd50`, reply `+0x3c` | extension `+0x1170`, reply `+0x44` |
+| `0x86000000` | 6 | the stereo right-eye front buffer (that build's right-eye ids sit one lower; inferred, [2d-blit-video.md](2d-blit-video.md)) | extension `+0xd54`, reply `+0x40` | not mapped |
+| `0x87000000` | 7 | the stereo right-eye front buffer (both 5.2.4 builds) | not mapped | extension `+0x1174`, reply `+0x48` |
 
-The mapped virtual addresses of ids 2, 5 and the last window are copied into the miniport's global-information reply (`CobaltStartIO@0x13272`..`0x1328d`),
+The mapped virtual addresses of ids 2, 5 and the last window are copied into the miniport's global-information reply (`CobaltStartIO@0x13272`..`0x1328d`; NT 4.0 5.2.4 `@0x1329f`..`0x132c9`),
 which is how the display and OpenGL drivers get them. Id 3, the colour back buffer, is not mapped. The miniport itself addresses the
 pool through the id 0 window: its pool addresses are `0x80000000` plus a byte offset, and the routine at `0x150b0` converts one back
 to a page of the mapped window and zeroes it.
 
 **The frame buffer the video port hands out is the id 2 window. Established.** The standard map-video-memory control code (`0x230458`,
-handler at `0x12b56`) first writes buffer descriptor 2 (`+0xc010`) with the buffer record's descriptor bits OR `0x4000000`, which is
+handler at `0x12b56`; the 5.2.4 NT 4.0 build loads `0x82000000` for it at `0x12cc2`) first writes buffer descriptor 2 (`+0xc010`) with the buffer record's descriptor bits OR `0x4000000`, which is
 first slot 32 (a context's own table packets later load the front buffer's entries elsewhere, from slot 16 in an emulator trace: [swap page](../../software/windows/nt-swap-tile-flip.md)); loads the translation table from slot 32 with one 24-bit value (the tile's first 4 KB frame number) per tile of the
 screen buffer; fills every later slot up to `0x7ff` with the pool's first tile; and then calls `VideoPortMapMemory` on physical
 `0x82000000`, high dword 0, with the P6-cache space flag (8) and a length of the mode's `VideoMemoryBitmapHeight` times its
@@ -203,7 +207,7 @@ miniport as its display driver; `TXTSETUP.SIF` lists `sgcomp.sys` for display) a
 `0x82000000` and above, not into RAM.
 
 **The window's address format. Established as the driver's expectation.** The mode records have `ScreenStride` fixed at `0x2000`
-(8192 bytes, stored at `0x1aca6`, whatever the width) and a bitmap height of at most `0x800` lines (`0x1ad2e`..`0x1ad3f`), which is a
+(8192 bytes, stored at `0x1aca6`, NT 4.0 5.2.4 `0x1ad17`, whatever the width) and a bitmap height of at most `0x800` lines (`0x1ad2e`..`0x1ad3f`), which is a
 16 MiB window of 2048 lines. A routine in the interface table the miniport hands out (`0x19ed0`, table slot at `0x1ed3c`) decodes a
 mapped address of the id 2 window by asking the kernel for its physical address and, if that lies in `0x82000000` to `0x82ffffff`, splits
 it into three fields: bits 29:24 the descriptor id, bits 12:0 the byte within the line, bits 23:13 the line number. So the aperture
@@ -281,7 +285,8 @@ engine never needs the host's cache.
   `grmPacketSize` boundary, which is 128 dwords (512 bytes); the dispatcher chains buffers when a packet would.
   Inferred (driver behaviour).
 - **Alignment.** Software pads every packet with zero dwords up to a 32-byte boundary before dispatching it
-  (`grmDispatchPacket`, `CoSetGrmPktHeader`). Size and position are counted in 32-byte units after that. Inferred.
+  (`grmDispatchPacket`, `CoSetGrmPktHeader`). Size and position are counted in 32-byte units after that. So the engine must
+  skip a zero dword where a header is expected. Inferred.
 - **Link word and ownership.** For each packet the driver also writes one dword into a link table (the RN's table, the
   `pktBaseFlushAddress` pointer of its first `pktBufferAllocations` entry, record offset `0x120`) that carries, in units of 32 bytes, the packet's size and the next buffer's position, and sets bit
   0. To wait for the engine to finish with a buffer the driver spins until bit 0 of a header or link dword in memory reads
@@ -486,7 +491,7 @@ start the data at node byte `0x20` (the display driver puts a three-dword chain 
 (the display driver uses 1, 3 or 7: ready, ready and interrupt, ready and interrupt and sync), bits 11:3 count the units of
 data and bits 31:12 give the next node's position. `units` counts the data after the header unit, padded to a whole unit, and includes the chain packet that ends the node.
 
-*Every writer counts the same way* (the display driver has one undecoded mode: when its flag at `+0x77c` is non-zero the count becomes `0xffffffff`, `sgcodd.dll@0x2789d`..`0x278c5`; what sets that flag was not traced; the stores to `+0x77c` in `sgcodd.dll` would show it). The OpenGL driver's closers (the ordinary dispatch at `0x6901a83a`, the texture bind dispatcher at `0x6901d5df` (`0x6901e397` in the Windows 2000 build; [it is not a display-list routine](../../software/windows/w2k-icd-packet-wait.md#address-map)) and the
+*Every writer counts the same way* (the NT 4.0 5.2.4 display driver's dispatcher has a path that spins and leaves the count `0xffffffff` when its device flag at `+0x77c` is non-zero, `sgcodd.dll@0x2789d`..`0x278c5`; the only store to that offset writes 0, at `0x21521` during device set-up, so the path does not run; inferred, a write through a computed pointer is not excluded). The OpenGL driver's closers (the ordinary dispatch at `0x6901a83a`, the texture bind dispatcher at `0x6901d5df` (`0x6901e397` in the Windows 2000 build; [it is not a display-list routine](../../software/windows/w2k-icd-packet-wait.md#address-map)) and the
 display-list compiler's close near `0x69062687`) count bytes from the start of the data. The miniport's per-packet writer (`sgcomp.sys@0x1725c`), the three
 link stores that build a context-switch page (`@0x168d5`, `@0x16904`, `@0x16934`) and the user-texture table writer (`@0x17a2f`) take the end of the
 padded data minus the node's own position minus one, which is the same number once the header unit is left out. The display driver's packet dispatcher
@@ -502,8 +507,8 @@ node's first dword. The OpenGL driver and the display driver also store a copy i
 builder I read. The display driver first zeroes dword 0 and fills dword 1, then stores the link word through the flush view. Every wait in all three
 drivers tests bit 0 of dword 0, and the only store that can set that bit is the flush-view one, so the two windows must reach the same memory: the link word and
 owner bit sit in node dword 0. Inferred (the drivers are the witness; what the extra window does differently, such as bypassing a cache, is unknown). So "link word in
-dword 2" describes only the OpenGL and display drivers' extra copy; the word the miniport's chains depend on, and the word every driver waits on, is dword 0. No code that reads dword 2 back was found in the routines
-examined; a whole-file scan of `sgcoicd.dll` and `sgcodd.dll` for loads at node offset 8 would settle it.
+dword 2" describes only the OpenGL and display drivers' extra copy; the word the miniport's chains depend on, and the word every driver waits on, is dword 0. No routine read here reads dword 2 back, and in the NT 4.0 5.2.4 `sgcoicd.dll`
+and `sgcodd.dll` the only bit-0 tests of an operand at a register plus 8 are of stack arguments, so no wait uses the copy (inferred).
 
 **Waiting. Inferred (driver behaviour; the three loops were read, not every wait in the pack) (OpenGL driver `0x6901aa0b`, `0x6901b50c` and `0x690614c2`).** All three loops exit when bit 0 of node dword 0 reads clear, and on nothing else: not dword 2, not dword 3. A fourth, a bare spin with no ladder that no call site reaches, is in `DispatchCurrentPkt` (`0x6901a99a`); the Windows 2000 sites and what the hot loop waits for are in [the wait page](../../software/windows/w2k-icd-packet-wait.md).
 They step through an 18-entry table of busy-wait counts. At the last step, unless the variable that disables blocking is set, the loop asks the kernel (escape `0x62`, wait for hardware) whether the node has yet to be loaded onto the engine
@@ -603,7 +608,8 @@ frames differ from run to run because the guest sends different light values, so
 ## What is not known
 
 The engine's use of every header in [packet-set.md](packet-set.md) (the register-file rows are tied to registers only by three matches); the contents of the offsets no routine touches (the first table above); what the `0x8000` entries
-and `0xc000` entries are in hardware terms; what the engine does on each interrupt cause; reset values; the Z and stencil buffer layout; how
+and `0xc000` entries are in hardware terms; what the engine does on each interrupt cause; reset values; the order of depth and stencil pixels inside a tile (the word formats are
+[on the depth page](../../software/windows/opengl-depth-stencil-fog.md#the-two-formats-and-the-byte-layout)); how
 the engine writes pixels into the display back end's tile lists (the miniport hands it the same lists it gives the
 display, see `pAllocateTilesForBuffer`). The OpenGL driver's packet emitters are read (see [packet-set.md](packet-set.md)), and nothing shipped
 states what the engine does with the packets; only the engine specification or a model of the engine's arithmetic from a published source would settle
@@ -616,3 +622,25 @@ there: the shadow-table rule that bits 11:5 of a header are the payload count (e
 the last entry, which runs to a padded end); the chain packet `0x97000040` with a next-position dword and a position-and-sequence
 dword; the escape dispatch on a code range from `0x40` upward. The escape table above was read in both builds: the 5.2.4 sizes match the 5.2.4 display
 driver and the 5.2.4 ICD's own call sites, and the 1999 build uses a different numbering, listed in full above.
+
+## Cold read
+
+Last read at 6dfcf2f60bc1 on 2026-12-28: 8 gaps fixed, 12 hardware-only, 9 model approximations listed below.
+
+The model is QEMU `sgi-origami` (`rust/sgi-cobalt` and `docs/system/i386/sgi/rendering-engine.rst`).
+
+- Reset parks the position at `0xfffff`, sets the scissor to `0xf000f000` and `0x0fff0fff` and clears the rest.
+- An interrupt-flagged node stops with cause bit 30; a doorbell at an unowned link stops with bit 29; the sync flag never stops.
+- An unowned link is waited at without limit and re-read on a host or virtual-time timer; the idle count is ignored.
+- A doorbell that finds owned nodes runs them all before it stops, and a stopped engine ignores a doorbell.
+- A chain packet only loads the chain registers; control follows the link words.
+- A context dump writes the model's own state packets, without lighting, fog, blend, colour mask or stencil, although [the state table](#command-interface-in-main-memory) says those must survive a switch.
+- Draws into unbacked tiles are dropped and logged, the scissor is not applied to 2D operations and clip IDs are not applied.
+- Rasterisation, interpolation, filtering, blend rounding, depth, polygon offset and dither arithmetic are the model's own.
+- The model maps window id 6 (`0x86000000`) as an overlay back buffer and does not map id 7 (`0x87000000`), against [the windows above](#cpu-aperture-windows-at-0x80000000): both 5.2.4 miniports map id 7, the stereo right-eye front buffer.
+
+Only the engine specification or a real machine settles these: what the engine does at link values 3, 5 and 7; which cause bit
+each stop raises; how often it re-reads an unowned link, whether it gives up and what the idle count does; whether a chain packet
+moves it; what a context dump writes; what a draw into unmapped tiles does; what an unfenced or unbacked window access returns; whether the flush marker flushes any cache; reset
+values; how it decodes and indexes the `0x80000000` and `0xc0000000` windows; the window offsets no software touches; and the
+arithmetic of the drawing packets, including pixel order inside a tile.
