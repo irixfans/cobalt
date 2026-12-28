@@ -157,11 +157,12 @@ Win32 code. Established.
 - **`DrvShareLists(source, destination)`** (NT 4.0 `0x690151e4`, Windows 2000 `0x69017094`, 1999 `0x69017960`, SSK
   `0x69017064`) takes two driver context handles and returns 0 with error 6 if either is unknown. For two different
   contexts it calls the source's share method (NT 4.0 `0x6901b494`, Windows 2000 `0x6901c638`, 1999 `0x6901e040`, SSK
-  `0x6901c602`). The method first makes the destination drop its own reference-counted shared state and take the
-  source's, then sends escape `0x46` ([SHARELISTS](../../software/windows/opengl-escapes.md#the-table)) with the two
-  handles, then takes over two more reference-counted objects. A failed escape returns 0 with error `0x57`, with the
-  first hand-over already done. Established. That these objects are the display lists and texture objects that
-  `wglShareLists` shares is inferred from the call; which pointer holds which is not read.
+  `0x6901c602`). The method first makes the destination drop its own texture object names and share lock and take the source's, then
+  sends escape `0x46` ([SHARELISTS](../../software/windows/opengl-escapes.md#the-table)) with the two handles, then does
+  the same for the display list state. A failed escape returns 0 with error `0x57`, with the textures already shared.
+  In NT 4.0 the context holds the texture names at `+0x359c` (what `glGenTextures`, `0x6909646e`, reads), the lock at
+  `+0x352c`, and the display list names at `+0x2aac` (what `glGenLists`, `0x690a4de8`, reads) with a second record at
+  `+0x2aa8`; all are reference counted. Established.
   The same handle twice is a private query: the call records the context's own record in a global and returns 1.
   `wglMakeCurrentReadSGI` uses it to turn an application's `HGLRC` into that record, by calling `opengl32`'s
   `wglShareLists(h, h)` and reading the global back (NT 4.0 helper `0x69015e12`, global `0x690fae0c`). All four builds
@@ -224,7 +225,7 @@ are `GraphicsMemory` and `GraphicsMemorySize` only (no bank list).
 
 ## Cold read
 
-Last read at 18ba1714e67c on 2026-12-28: 7 gaps fixed, 2 hardware-only, 3 model approximations listed below.
+Last read at e7a7f53184e7 on 2026-12-28: 7 gaps fixed, 2 hardware-only, 3 model approximations listed below.
 
 Read against this page and the QEMU `sgi-origami` model and its manual pages under `docs/system/i386/sgi/`. The two
 hardware-only gaps are the byte order the display reads a pixel in, and what the rendering engine does with the
