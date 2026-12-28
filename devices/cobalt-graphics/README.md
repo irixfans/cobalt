@@ -249,8 +249,8 @@ Each of these is unknown in hardware; the owning page says what software needs o
 
 - Reset values of every display and engine register, including the scan-line interrupt positions.
 - Display block: halfword loads, byte stores, unused offsets and the decoded extent.
-- Display timing and status: when a live word takes its shadow, the line rate with the clock stopped, the retrace word's bits and
-  whether each new one is a new edge, the meaning of `ctrlstat` bit 25 and of the low nibble, and the colour-map FIFO's depth.
+- Display timing and status: the line rate with the clock stopped, the retrace word's bits and whether each new one is a new edge,
+  and the meaning of `ctrlstat` bit 25 and of the low nibble.
 - CPU windows: bytes no buffer backs, and accesses made without the driver's fence.
 - What separates the two stop causes, how often and how long a waiting engine polls, and what the doorbell does in each state.
 - The form of the engine's context save, and whether it holds anything outside the default image, the primitive mode included.
