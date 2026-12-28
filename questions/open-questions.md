@@ -201,8 +201,10 @@ and [opengl-expectations.md](../software/windows/opengl-expectations.md). A mode
   model samples the border colour under `GL_CLAMP` and ignores border texels.
 - **Sampling arithmetic.** Filter precision, the rounding of level selection, the effect of `lodFracSize`, how a border is
   filtered (colour blend at the edge, above), and perspective correction. No shipped routine depends on them, and the patents read add nothing.
-- **Rasterisation rules.** Coverage, fill convention, rounding of the 1/64 pixel position, attribute interpolation precision,
-  line and point rules. The 0.492 and 0.508 viewport constants hint at a tie-break but do not state it.
+- **Rasterisation rules.** The drivers imply integer sample points with left and top edges inside
+  ([viewport](../devices/cobalt-graphics/draw-and-buffers.md#viewport-and-coordinate-conventions), inferred). Open: rounding of
+  the 1/64 pixel position, attribute interpolation precision, line and point rules, and the coordinates the polygon stipple's
+  phase is taken from.
 - **Blend and write-mask arithmetic.** Rounding of the blend products, behaviour of the 4-bit colour formats under blend. Nothing
   in the driver depends on them beyond the codes.
 - **Dither.** The driver side is read ([draw-and-buffers.md](../devices/cobalt-graphics/draw-and-buffers.md#dither)): bit 25 is

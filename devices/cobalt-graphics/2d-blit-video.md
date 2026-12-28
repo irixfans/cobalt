@@ -149,6 +149,14 @@ that mapping is in the miniport's map-memory IOCTL (not re-read for this page).
   for these routines. A window with more than five rectangles needs the clip-ID plane (`vGetCID@0x18190`, id 10,
   [packet-set.md](packet-set.md#window-parameter-packets)). Established for what is written; the engine's use inferred.
 
+**Clip IDs and the scissor, what a model must do.** A window with more than five rectangles is cut only by clip IDs. The display
+driver paints an 8-bit ID into the clip-ID buffer and writes the word `(buffer id << 16 | ID) << 10 | 0x03fc0200` into the
+window record ([window parameters](packet-set.md#window-parameter-packets)), which the miniport sends to register `0x5c`. So a
+model has to drop a pixel whose clip-ID byte differs from the ID while that word is set. The reading of bits 31:26 as the
+buffer, 25:18 as a compare mask, 17:10 as the ID and bit 9 as the enable is inferred; with a zero word nothing is tested. No 2D
+result depends on whether the scissor applies to 2D work, because the GDI window packet opens it fully (inferred, from that
+packet's corners of plus and minus 4096).
+
 ## 4. Operations
 
 Packet order is as the routine writes it. "Mode" is the payload of `0x80003020`. `ROP2` means the 16-entry table of §5.

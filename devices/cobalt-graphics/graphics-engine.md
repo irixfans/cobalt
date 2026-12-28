@@ -220,6 +220,8 @@ buffer's row length returns, and whether the window is also usable through any o
 hold. Neither the memory-controller block (`0xc6000000`) nor the Lithium windows are involved as far as any binary shows: the miniport
 touches no register of the first and the second decode `0xf0000000` upward.
 
+**Ordering against queued drawing. Established as the drivers' rule.** The display driver never relies on a window access waiting for the engine: before every CPU access to the screen window it calls `DrvSynchronize`, which waits for the serial of its last packet and for that node's owner bit ([fence](2d-blit-video.md#3-common-set-up-completion-and-the-fence)). A model may let window accesses go straight to memory. What the hardware does with an access that is not fenced, and what window bytes that no buffer backs read, are unknown; the engine specification would settle both.
+
 **Register-write count that supports this reading. Inferred (arithmetic, not a trace).** One start-up of the miniport writes the
 window at `0xc8000000` as follows: 64 descriptor entries and 2048 table entries in `pCoInitializePacketPool`, N table entries
 (N is the pool's tile count: the bank's size in MiB, capped at 16 at `0x15206`), descriptor 0 and three control words in `CoInitHw`,
@@ -352,6 +354,20 @@ the restart path writes 0 to `0x185c8` for the same reason. The ordinary chain p
 the stop handler rebuilds a 24-bit serial from those two registers.
 In every chain I read, the position in the chain packet is the same node as the `next` field of the link word of the node that holds it (OpenGL driver nodes, the miniport's table node and saved-state node), so a model that follows the link word and treats the chain packet only as three register writes
 reaches the same node as one that jumps on the chain value. Whether the engine does either, or both, is unknown.
+
+**Which state the image holds. Established for the table (the same 19 pairs in all three miniport builds, `sgcomp.sys` NT 4.0 5.2.4 at file offset `0xddd8`); inferred that the engine's save writes the same set.** The default image's headers name these registers ([register numbers](packet-set.md#b-is-the-index-in-the-engines-register-file)):
+
+| Register numbers | State |
+|---|---|
+| `0x03` | pixel-pipe mode word |
+| `0x40` to `0x45` | line stipple repeat and pattern, polygon stipple, scissor |
+| `0x60` to `0x83` | lighting mode, scene ambient, materials and current colour |
+| `0x90` to `0x9f`, four instances | the four lights |
+| `0xa0` to `0xb0` | draw and depth buffer descriptors, constant and fog colour, alpha test, blend, logic operation, colour mask, polygon offset, depth test, stencil |
+| `0xc0` to `0xd9` | texture and transfer parameters, colour matrix |
+| `0x10` to `0x31` | draw flags, both matrices, viewport, bias (dwords 200 and 201 are the bias pair, the texture window offsets the driver patches) |
+
+The OpenGL driver sends most of this only when it changes and cannot know that a switch happened, so a model must keep every row of the table across a switch, lighting, fog, blend, colour mask and stencil included. The primitive mode register (`0x02`) is not in the table, although the driver skips an unchanged mode word for some primitive types (`sgcoicd.dll@0x6902544d`, `0x6902d1fd`): a model should keep it per context too, and whether the engine's save includes it is unknown (the engine specification would settle it). The window parameters are not in the image either; the restore node rebuilds them.
 
 **What a write to `0x18800` does. The driver expects a save; the engine's behaviour is inferred.** On a real switch the miniport writes the outgoing node's dump offset (a memory position, not a flag) to `0x18800` (`@0x16666`). It then builds everything for the incoming node in memory first (restore node `@0x166c9` or `@0x166e8`, table node `@0x16887`, the saved-state link and the long chain rewrite, the link stores `@0x168d5`, `@0x16904`, `@0x16934`).
 Only after that does it poll bit 31 of `0x10018` (`@0x16951`), write `0x7fffffff` there, clear `0x185c8` for a restart (`@0x169bc`) and write the start word (`@0x169d6`; these addresses are the NT 4.0 build, and the Windows 2000 build's equivalent is `0x161fc`). So the poll gates the start-word write, not the building. From the driver's side the write is a request for the engine to save the outgoing context into the memory at that position, for these reasons.

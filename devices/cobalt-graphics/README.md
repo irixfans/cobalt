@@ -243,22 +243,19 @@ Checklist: complete
 
 ## Cold read
 
-Last read at 67fb8df1f35c on 2026-12-24: 12 gaps fixed, 11 hardware-only, 17 model approximations listed below.
+Last read at 5c494d8 on 2026-12-28: 7 gaps fixed, 11 hardware-only, 0 model approximations listed below.
 
-- Display registers reset to 0 and the scan-line interrupt positions parked; reset values are unknown.
-- The display block decodes `0x81000` bytes and answers 32-bit and a few byte reads only.
-- Live words take their shadows' enable bit at once, not at vertical blank; the line counter and retrace run at the programmed mode, or 75 Hz.
-- Fixed readings: chip revision 2, bit 25 of `0x000` set, colour-map FIFO `0x3f`, self-test done with no error.
-- Retrace word bits 3:0 latch at the armed lines and each new bit re-raises line 24.
-- Scan-out draws the normal plane and cursor only: no overlay or window ID plane, first mode word for every pixel.
-- 16 and 32-bit pixels are read little-endian in the engine's channel order; the display's byte order is unknown.
-- CPU windows are mapped for ids 0, 2, 5 and 6 only, not id 7 (`0x87000000`), which both 5.2.4 miniports map.
-- Window bytes no buffer backs read 0; window CPU accesses do not wait for queued drawing.
-- The two stop causes, unowned-link waiting (100 microseconds backing off to 3.2 ms) and doorbell behaviour are chosen.
-- A context dump saves the 2D and geometry registers but not lighting, fog, blend, colour mask or stencil words.
-- The scissor registers are not applied to 2D operations, and clip IDs are not applied.
-- Rasterisation: integer sample points, 1/64 snap, top-left rule, no clipping, and screen-space colour and depth interpolation without perspective correction.
-- Depth, polygon offset, dither, occlusion latch and blend rounding follow model-chosen arithmetic.
-- 3D polygon stipple is not drawn.
-- Texture sampling, filtering, borders and pixel-transfer conversion arithmetic are model choices.
-- Type 6 spans are end-exclusive with the stipple anchored to pixel position.
+Each of these is unknown in hardware; the owning page says what software needs of it and what would settle it.
+
+- Reset values of every display and engine register, including the scan-line interrupt positions.
+- Display block: halfword loads, byte stores, unused offsets and the decoded extent.
+- Display timing and status: when a live word takes its shadow, the line rate with the clock stopped, the retrace word's bits and
+  whether each new one is a new edge, the meaning of `ctrlstat` bit 25 and of the low nibble, and the colour-map FIFO's depth.
+- CPU windows: bytes no buffer backs, and accesses made without the driver's fence.
+- What separates the two stop causes, how often and how long a waiting engine polls, and what the doorbell does in each state.
+- The form of the engine's context save, and whether it holds anything outside the default image, the primitive mode included.
+- Coordinates the polygon stipple takes its phase from.
+- Position rounding, attribute interpolation precision and perspective correction, and clipping by the engine.
+- Depth, polygon-offset, dither, occlusion-latch and blend arithmetic.
+- Texture sampling, filtering, border and pixel-transfer conversion arithmetic.
+- Which end pixels lines and type 6 spans cover: no driver reads them back.

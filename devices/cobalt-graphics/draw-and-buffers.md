@@ -43,7 +43,7 @@ five rectangles ([family comparison](family-comparison.md#1-packet-and-command-f
 no count ([occlusion page](../../software/windows/opengl-occlusion-instruments.md#short-answers)). Texture formats: type codes 0, 2 to 10, 14 and 15 are
 written ([type codes](textures.md#type-codes)). Stipple: the line pattern and repeat words and the opaque-stipple mode bits are
 sent by the 2D paths ([2d-blit-video.md](2d-blit-video.md#mono-colour-expansion)); a polygon stipple the driver cannot reduce to
-8 by 8 is drawn on the host. Line and point coverage rules, fill convention and attribute precision are **unknown** (see
+8 by 8 is drawn by the engine in scissored 8 by 8 blocks ([polygon stipple](#polygon-stipple)). Line and point coverage rules, fill convention and attribute precision are **unknown** (see
 [the open questions](../../questions/open-questions.md#texture-and-pixel-pipeline-what-the-shipped-software-does-not-settle)).
 What the engine does with the clip-ID test, overlay priority and stipple words is inferred or unknown in each page cited.
 
@@ -295,6 +295,29 @@ and fog colour are per-state registers; their layouts are in [packet-set.md](pac
   [packet-set.md](packet-set.md#window-parameter-packets): a valid mask, five clip rectangles and the window origin.
 - Face culling is a field in the mode word; frustum clipping is on the host (`__glDrawVertexes_*`).
 
+## Polygon stipple
+
+The packet `0x04a42040` carries an 8 by 8 pattern in two words, and mode-word bit 14 enables it (bit 15 also paints the clear
+pixels). Read the two words as eight bytes, word 1 low byte first. **Byte `k` covers the rows with `y mod 8 = k`, `y` running
+down the screen, and bit `b` covers the columns with `x mod 8 = b`** (inferred, from both senders):
+
+- The display driver reverses GDI's bits and rotates the brush by its origin before sending, row `r` of the brush going to byte
+  `(r + origin y) mod 8` (`sgcodd.dll@0x17ab9` to `0x17b26`, established). The engine's phase therefore does not follow the
+  primitive.
+- The OpenGL driver sends a 32 by 32 `glPolygonStipple` pattern directly when it is one 8 by 8 block repeated, with each byte
+  bit-reversed, byte 0 holding stored row 7 and byte 7 row 0 (`__glCoConvertStipple`, at `sgcoicd.dll@0x69024421`; established,
+  and stored row 0 is taken to be GL's bottom row, inferred).
+- Any other pattern also goes through the engine's stipple (`__glCoFillStippledTriangle@0x69025634`): the driver cuts the
+  triangle's box into 8 by 8 blocks, and for each one loads that block of the GL pattern, sets the scissor to the block and draws
+  the triangle. The blocks are aligned to the drawable's left and bottom edges and byte 7 is the block's bottom row
+  (established for the writes; the reading of the drawable bounds is inferred). A 3D draw therefore has to honour both the
+  stipple and the scissor.
+
+Neither OpenGL path rotates the pattern for the window's position or height, so GL's window-anchored stipple comes out only if
+the engine's phase follows the window. Whether the hardware
+takes that phase from buffer, vertex or window coordinates when they differ is unknown, and would be settled by a screenshot of a
+stippled triangle in a window whose height is not a multiple of 8, or by the engine specification.
+
 ## Function and operand encodings
 
 Every word below is the payload the named setter writes, read whole in disassembly (`sgcoicd.dll` 5.2.4): **established**
@@ -499,7 +522,13 @@ fixes the coordinate space it expects. Established as what is written; the engin
   guard-band rectangle the host clipper assumes.
 - Clip volume: guard-band factors come from the viewport and the viewport maximum of 2048 by 2048
   ([opengl-expectations.md](../../software/windows/opengl-expectations.md#limits)).
-- The rasterisation rules proper (coverage, top-left or other fill convention, pixel centre, rounding of the fixed-point
+- **Sample points. Inferred, from three kinds of driver coordinates.** The engine samples a pixel at its integer window coordinate, and a
+  primitive's left and top edges are inside while its right and bottom edges are not. The OpenGL offsets above move GL's centre
+  `i + 0.5` to within 0.008 of the integer. The display driver draws GDI's end-exclusive rectangles with their integer corners
+  unchanged. Its pattern fill gives vertex `x` the texture coordinate `(2x + 1) / 16`, a texel centre at `x`, and its copies send
+  source coordinates equal to whole pixels with a bias of 0.5, again a texel centre
+  ([operations](2d-blit-video.md#4-operations)); sampling at `x + 0.5` would put both on a texel boundary.
+- The rest of the rasterisation rules (rounding of the fixed-point
   position, interpolation precision, the perspective correction of texture coordinates) are **unknown**: no shipped
   routine depends on them, and the host path that draws a fill itself (`__glCoFillAntiAliasTriangle`, the stipple and
   two-sided fills) sends window coordinates to the same vertex port the engine rasterises from.
