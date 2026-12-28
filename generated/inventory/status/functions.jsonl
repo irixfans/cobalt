@@ -24,17 +24,17 @@
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":477,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"located","row":478,"section":"Entry points","state":"Partial"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":479,"section":"Entry points","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":480,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":480,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":481,"section":"Entry points","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":482,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
-{"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":483,"section":"Entry points","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":484,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":482,"section":"The `Drv*` entry points","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"named-only","row":483,"section":"The `Drv*` entry points","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":484,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"software/windows/w2k-opengl-driver-comparison.md#exported-entry-points-established","grade":"named-only","row":485,"section":"Exported entry points. Established.","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":486,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/w2k-opengl-driver-comparison.md#exported-entry-points-established","grade":"named-only","row":487,"section":"Exported entry points. Established.","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":488,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":489,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":490,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":488,"section":"The `Drv*` entry points","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":489,"section":"The `Drv*` entry points","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":490,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"devices/cobalt-graphics/draw-and-buffers.md#viewport-and-coordinate-conventions","grade":"understood","row":571,"section":"Viewport and coordinate conventions","state":"Done"}
 {"doc":"devices/cobalt-graphics/textures.md#what-the-driver-sends","grade":"named-only","row":641,"section":"What the driver sends","state":"To do"}
 {"doc":"devices/cobalt-graphics/textures.md#gl-formats-to-storage","grade":"named-only","row":647,"section":"GL formats to storage","state":"To do"}
@@ -106,16 +106,16 @@
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":5121,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"located","row":5122,"section":"Entry points","state":"Partial"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":5123,"section":"Entry points","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":5124,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":5124,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":5125,"section":"Entry points","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":5126,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
-{"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":5127,"section":"Entry points","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":5128,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":5126,"section":"The `Drv*` entry points","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"named-only","row":5127,"section":"The `Drv*` entry points","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":5128,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"software/windows/w2k-opengl-driver-comparison.md#exported-entry-points-established","grade":"named-only","row":5129,"section":"Exported entry points. Established.","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":5130,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/w2k-opengl-driver-comparison.md#exported-entry-points-established","grade":"named-only","row":5131,"section":"Exported entry points. Established.","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":5132,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":5133,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":5132,"section":"The `Drv*` entry points","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":5133,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9114,"section":"The library routines","state":"Done"}
 {"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9115,"section":"The library routines","state":"Done"}
 {"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":9116,"section":"The library routines","state":"Done"}
@@ -133,17 +133,17 @@
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":9409,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"located","row":9410,"section":"Entry points","state":"Partial"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":9411,"section":"Entry points","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":9412,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":9412,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":9413,"section":"Entry points","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":9414,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
-{"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":9415,"section":"Entry points","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":9416,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":9414,"section":"The `Drv*` entry points","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"named-only","row":9415,"section":"The `Drv*` entry points","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":9416,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"software/windows/w2k-opengl-driver-comparison.md#exported-entry-points-established","grade":"named-only","row":9417,"section":"Exported entry points. Established.","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":9418,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/w2k-opengl-driver-comparison.md#exported-entry-points-established","grade":"named-only","row":9419,"section":"Exported entry points. Established.","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":9420,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":9421,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":9422,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":9420,"section":"The `Drv*` entry points","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":9421,"section":"The `Drv*` entry points","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":9422,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":9424,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":9425,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/w2k-swap-path.md#what-the-kernels-ntgdiswapbuffers-does","grade":"understood","row":9426,"section":"What the kernel's `NtGdiSwapBuffers` does","state":"Done"}
@@ -167,17 +167,17 @@
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":13446,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"located","row":13447,"section":"Entry points","state":"Partial"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":13448,"section":"Entry points","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":13449,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":13449,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":13450,"section":"Entry points","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":13451,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
-{"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":13452,"section":"Entry points","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":13453,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":13451,"section":"The `Drv*` entry points","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"named-only","row":13452,"section":"The `Drv*` entry points","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":13453,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"software/windows/w2k-opengl-driver-comparison.md#exported-entry-points-established","grade":"named-only","row":13454,"section":"Exported entry points. Established.","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":13455,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/w2k-opengl-driver-comparison.md#exported-entry-points-established","grade":"named-only","row":13456,"section":"Exported entry points. Established.","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":13457,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":13458,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
-{"doc":"devices/cobalt-graphics/nt-software.md#the-sgi-cobalt-graphics-driver-524-nt-40","grade":"named-only","row":13459,"section":"The SGI Cobalt Graphics driver 5.2.4 (NT 4.0)","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":13457,"section":"The `Drv*` entry points","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":13458,"section":"The `Drv*` entry points","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"understood","row":13459,"section":"The `Drv*` entry points","state":"Done"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":13461,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/nt-opengl-icd.md#entry-points","grade":"named-only","row":13462,"section":"Entry points","state":"To do"}
 {"doc":"software/windows/w2k-swap-path.md#what-the-kernels-ntgdiswapbuffers-does","grade":"understood","row":13463,"section":"What the kernel's `NtGdiSwapBuffers` does","state":"Done"}

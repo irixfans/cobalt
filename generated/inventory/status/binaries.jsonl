@@ -1,9 +1,13 @@
 {"doc":"devices/cobalt-graphics/2d-blit-video.md#6-directdraw-overlay-and-video","grade":"named-only","row":0,"section":"6. DirectDraw, overlay and video","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"named-only","row":4,"section":"The `Drv*` entry points","state":"To do"}
 {"doc":"devices/cobalt-graphics/README.md#sources","grade":"named-only","row":6,"section":"Sources","state":"To do"}
 {"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":7,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"named-only","row":10,"section":"The `Drv*` entry points","state":"To do"}
 {"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":12,"section":"The library routines","state":"Done"}
 {"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":13,"section":"The library routines","state":"Done"}
 {"doc":"devices/arsenic/README.md#panel-identities-on-the-flat-panel-bus","grade":"named-only","row":14,"section":"Panel identities on the flat-panel bus","state":"To do"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"named-only","row":15,"section":"The `Drv*` entry points","state":"To do"}
 {"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":16,"section":"The library routines","state":"Done"}
 {"doc":"devices/cobalt-graphics/display-engine.md#the-library-routines","grade":"understood","row":17,"section":"The library routines","state":"Done"}
+{"doc":"devices/cobalt-graphics/nt-software.md#the-drv-entry-points","grade":"named-only","row":19,"section":"The `Drv*` entry points","state":"To do"}
 {"doc":"devices/cobalt-graphics/2d-blit-video.md#1-there-is-no-2d-engine","grade":"named-only","row":26,"section":"1. There is no 2D engine","state":"To do"}
