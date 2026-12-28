@@ -6,9 +6,15 @@ the answer comes from. Back to the [overview](README.md). The display back end's
 [display-engine.md](display-engine.md), the engine in [graphics-engine.md](graphics-engine.md); this page only picks
 from them and adds what the NT drivers ask of the operating system.
 
+Other names for the things here: the machines are the SGI 320 and 540 ("VisWS", PROM system types SG320 and SG540); the
+display back end is Arsenic (the DBE of the Linux driver); "the frame-buffer floor" means this page; the drivers are SGI's
+XPDM video miniport `sgcomp.sys` and GDI display driver `sgcodd.dll` (NT 4.0 and Windows 2000), and the Windows 2000 CD's
+`sglfb.sys`, `sglfb.dll` and `sgibvid.dll`; the HAL is SGI's `halborg.dll`.
+
 Ratings are the repository's three ([AGENTS.md](../../AGENTS.md)): a statement about what a shipped routine does is
 **established** when the routine was read in full (the NT 4.0 5.2.4 miniport `sgcomp.sys` and display driver `sgcodd.dll`,
-read in Ghidra with the vendor's symbols and types applied; section 5 was checked against the disassembly); what the hardware
+read in Ghidra with the vendor's symbols and types applied; section 5 was checked against the disassembly, and the HAL
+exports in section 2 and the Windows XP files in section 3 were read by disassembly alone); what the hardware
 does in response is **inferred**; anything not stated is **unknown**. No register has a known reset value. The Windows 2000 CD
 drivers (`sgibvid.dll`, `sglfb.sys`, `sglfb.dll`) are described in [their own page](../../software/windows/w2k-display-drivers.md);
 section 5 cites their routines by address.
@@ -23,6 +29,7 @@ firmware, the NT 4.0 HAL and `sglfb.sys` test the freeze bit with a byte load of
 | Need | Registers and what the NT driver does | Known | Source |
 |---|---|---|---|
 | Identify the part | `id` (`+0x14`) must read `0x666`; the SGI miniport compares the whole dword (`cmp dword [eax+0x14],0x666` at `sgcomp.sys@0x1196f`), the Windows 2000 CD drivers only the low 16 bits; anything else and the driver does not attach | established (the check), inferred (what the chip is) | `CobaltInitialize`; both Windows 2000 drivers ([page](../../software/windows/w2k-display-drivers.md)) |
+| Pixel format | the window table: 32 words at `+0x48000`, all the same, `3` for 8 bits per pixel, `0x1b` for 16 and `0x17` for 32. A replacement driver must write it: the SGI miniport leaves it to its display driver, and the NT 4.0 HAL leaves it at 8 bits | established (values written), inferred (meaning) | `bSetModeAndWarmupHardware@0x20b84`; `sglfb.sys` ([pixel formats](#5-status-what-must-be-bit-exact-and-what-may-be-approximated)) |
 | Mode set, order | stop the interrupt, normal, overlay and DID fetches; dot clock sequence; the timing window words; `config`; the tile and frame size words; `ctrlstat` = `0x30000000` last | established (the order the NT driver writes), inferred (hardware effect) | `asSetConfigAndTiming`, [display-engine.md](display-engine.md#video-timing-block-0x10000) |
 | Pixel clock | `dotclock` (`+0x04`): `((N-1) << 8) \| (P << 14) \| (M-1)`, then `RUN` (bit 20) after 40 ms; 27 MHz times `M/N` divided by `2^P` fits 26 of the 27 table rows to 1.4 percent. No lock bit is read. The one-second restart dance is reproduced; its purpose is unknown and only a chip description would settle it ([open questions](../../questions/open-questions.md)) | established (writes), inferred (formula) | `asSetConfigAndTiming`; table `cobaltVTimings` |
 | Timing | `vt_xymax`, `vt_vsync`, `vt_hsync`, `vt_vblank`, `vt_hblank`, `vt_hpixen`, `vt_vpixen`, `vt_hcmap`, `vt_vcmap`, `did_start_xy`, `crs_start_xy`, `vc_start_xy`, `fp_*`, `vt_f2rf_lock`, from the 27-row mode record | established (every field written), inferred (field meanings from the O2's display back end) | `asSetConfigAndTiming`, [mode table](display-engine.md#mode-table) |
@@ -34,15 +41,20 @@ firmware, the NT 4.0 HAL and `sglfb.sys` test the freeze bit with a byte load of
 | Colour map (8-bit modes) | `+0x50000` entries, one dword each as `R << 24 \| G << 16 \| B << 8`; before every 32nd entry, spin until `+0x58000` shows a low six bits of 0 or a value of `0x30` or more. The Windows 2000 boot video driver is stricter: before every entry it waits for the low six bits to read above `0x30`, up to 1,000 tries of 10 microseconds, then 100 microseconds after the write. A status of `0x3f` satisfies every reader here; `0x40` does not | established (writes), inferred (FIFO meaning) | `asSetColorRegisters` (`sgcomp.sys@0x1c302`); `sgibvid.dll@0x80010c6e` |
 | Gamma (optional) | `+0x60000` (256 dwords) and `+0x68000` (1,024 dwords), plain dword stores; identity ramp `i * 0x01010100` is what the Windows 2000 boot driver writes | established (NT writes), inferred (meaning) | `GammaDataCallback`, IOCTL `0x23208c` |
 | Hardware cursor (optional) | `+0x70000` position `((y - hotY) & 0xfff) << 16 \| ((x - hotX) & 0xfff)`, `+0x70004` control (1 on, 0 off; hidden by writing `0x0fe00fe0` to the position and 0 to the control), `+0x70008` three colours, `+0x78000` 64 dwords of 2-bit pixels, 32 by 32; a driver may draw the pointer in software instead, as `sgcodd` does for pointers that do not fit | established (display driver writes), inferred (meaning from the O2 layout) | `vMovePointer`, `bCopyColorPointerIntoHardware`, [display-engine.md](display-engine.md#colour-map-gamma-cursor-video-capture) |
-| Scan line and vertical blank | read `vt_xy` (`+0x10000`) bits 23:12; the NT driver treats a 48-line window starting at the screen height less a fudge as "in blank". For a retrace interrupt, the register at `0xca000000` (read, then write its complement) and the Cobalt interrupt line 24 | established (reads and the ISR), unknown (what the `0xca000000` bits are; software tests bits 0 and 1, read below as the latches of the two scan-line interrupts) | `asGetScanline`, `VBLANK_IS_ACTIVE`, `CoVRetraceHandler` |
+| Scan line and vertical blank | read `vt_xy` (`+0x10000`) bits 23:12; the NT display driver treats lines from the screen height less a fudge to 47 lines later as "in blank"; the fudge is `(height + 45) * r * 300 / 1,000,000 + 1` in integers, plus a developer offset set by escape 9, with `r` read from the device record and taken to be the refresh rate in Hz (about 10 lines at 640 by 480 at 60 Hz; the routine that sets it is at `sgcodd.dll@0x1f616`, NT 4.0). For a retrace interrupt, the register at `0xca000000` (read, then write its complement) and the Cobalt interrupt line 24 | established (reads and the ISR); inferred that bits 0 and 1 are the latches of the two scan-line interrupts ([below](#5-status-what-must-be-bit-exact-and-what-may-be-approximated)); unknown what bits above 1 report, which the Arsenic or Cobalt specification would settle | `asGetScanline`, `VBLANK_IS_ACTIVE`, `CoVRetraceHandler` |
 | Blanking and DPMS | `vt_flags` (`+0x10018`) bits 1 and 3 (standby, suspend); with a flat panel, bit 2 of the panel's status byte over I2C (set for normal, clear for power save, [display-engine.md](display-engine.md#the-panels-four-devices)) | established (writes), inferred (which signal each gates) | `asSetPowerState` |
 | Monitor and panel identity | CRT: DDC over `i2c` (`+0x08`, bit 0 SDA, bit 1 SCL, 1 pulls low), device write addresses `0xa2`, `0xa6`, `0xa0`, three tries each (when a flat panel was found the same EDID reader uses `i2cfp` instead); flat panel: `i2cfp` (`+0x10`), device `0x70`/`0x71`, panel id in bits 7:5 of the status byte; the Windows 2000 drivers instead read back `fp_hdrv` and `fp_vdrv` | established | `i2cHW*`, `mli2cFlatPanelStatus`, `CoDDC_GetEDID` |
-| Not needed | the engine window (`0xc8000000`), video capture (`+0x80000`), `mode_regs` for the SGI 5.2.4 miniport (the Windows 2000 drivers do write it), the system clock PLL (`+0x0c`) | | |
+| Not needed | the engine window (`0xc8000000`), video capture (`+0x80000`), the system clock PLL (`+0x0c`) | | |
 
 Two cautions. The miniport writes `fp_vdrv` as `0x1000 | (H + 1)`, so a panel probe by readback sees `0x401` in the low
 12 bits on a 1024-row panel in both drivers. And the pixel byte order is not settled:
 the NT table and the Windows 2000 drivers put red in the top byte, Linux in the low byte
 ([nt-software.md](nt-software.md#linux-sgivwfb)).
+
+Offsets the table names by word: `ctrlstat` `+0x0`, `dotclock` `+0x04`, `config` `+0x18`, the timing words `+0x10004` to
+`+0x1004c` ([the block](display-engine.md#video-timing-block-0x10000), with the visible-window rule), `vt_intr01` `+0x10020`
+(line of scan-line interrupt 0 in bits 23:12, of interrupt 1 in 11:0) and `vt_intr23` `+0x10024`, `ovr_width_tile`
+`+0x20000`, `ovr_control` `+0x20008`, `frm_size_tile` `+0x30000`, `frm_size_pixel` `+0x30004`, `did_control` `+0x40004`.
 
 ## 2. What `sgcomp` and `sgcodd` need from the HAL and the NT driver model
 
@@ -57,16 +69,57 @@ for cache coherence, a frame-buffer-only driver does not call them (inferred).
 
 | What | How the miniport asks | Source |
 |---|---|---|
-| Interrupt vectors | `HalGetInterruptVector(Internal, bus 0, level 0x19, vector 0x19)` for the engine and `(0x18, 0x18)` for retrace; each `IoConnectInterrupt` is latched (mode 1), not shared, with one shared spin lock and the larger level as the synchronise level; no floating-point save. A frame-buffer driver needs only line 24 | `CobaltInitialize`; [interrupt delivery in the HAL](https://github.com/jamesbraid/chips/blob/main/software/visws/nt-hal.md#interrupt-delivery-in-the-hal), [the Cobalt controller](https://github.com/jamesbraid/chips/blob/main/devices/cobalt/README.md#interrupt-controller-the-cobalt-apic), [line assignments](https://github.com/jamesbraid/chips/blob/main/platforms/visws/interrupts.md#cobalt-lines-established-from-the-header) |
+| Interrupt vectors | `HalGetInterruptVector(Internal, bus 0, level 0x19, vector 0x19)` for the engine and `(0x18, 0x18)` for retrace; SGI's NT 4.0 HAL answers vector `0xa3` and `0xa5`, both at Irql `0x14` ([`HalGetInterruptVector`](#halgetinterruptvector)); each `IoConnectInterrupt` is latched (mode 1), not shared, with one shared spin lock and the larger level as the synchronise level; no floating-point save. A frame-buffer driver needs only line 24 | `CobaltInitialize`; [interrupt delivery in the HAL](https://github.com/jamesbraid/chips/blob/main/software/visws/nt-hal.md#interrupt-delivery-in-the-hal), [the Cobalt controller](https://github.com/jamesbraid/chips/blob/main/devices/cobalt/README.md#interrupt-controller-the-cobalt-apic), [line assignments](https://github.com/jamesbraid/chips/blob/main/platforms/visws/interrupts.md#cobalt-lines-established-from-the-header) |
 | Interrupt acknowledge | the driver does no end-of-interrupt write to the controller; its handlers clear only their own source (below). The controller's acknowledge sequence is the HAL's | `CoInterruptHandler`, `CoVRetraceHandler` |
 | Mapped ranges | `MmMapIoSpace` (uncached) of `0xd0000000` `0x80020`; `0xc8000000` `0x19000` (engine); `0xca000000` 4; `0xc0000020` 4 (both only after the ID check); `0xc2000008` 8 (revision, mapped and released in `CobaltFindAdapter`) | `CobaltInitialize`, `CobaltFindAdapter` |
-| Resource claim | `IoAssignResources` for `0xd0000000` to `0xd008001f`, only when `PsGetVersion` reports a major version above 4 | `CobaltFindAdapter` |
+| Resource claim | `IoAssignResources`, only when `PsGetVersion` reports a major version above 4: one memory descriptor, device-exclusive, `0xd0000000` to `0xd008001f` (length `0x80020`, alignment 1), interface type 12 (processor internal). If it fails the miniport's find routine returns 55 (device does not exist) and the driver does not attach | `CobaltFindAdapter`, Windows 2000 `sgcomp.sys@0x105ac` to `0x106b0` |
 | Revision check | high nibble `0xa`, low nibble neither 0 nor 8; the register is read once, in `CobaltFindAdapter`, and the copy kept at `+0x1180` of the device extension is read in `CobaltInitialize` (`0x11f5c`) to build the `HardwareInformation.ChipType` string; no routine reads the register after an interrupt handler | `CobaltFindAdapter` |
-| Memory | the registry key `SGICtrl\Memory` under `Control`: `NumberOfBanks`, `BankAddr00`..`31`, `BankSize00`..`31`; fewer than two banks and the driver prints "GRAPHICS: no preallocated memory" and bug-checks (`0x5a`). The HAL writes them ([the HAL's side](https://github.com/jamesbraid/chips/blob/main/software/firmware/visws/boot-path.md)). A Windows 2000 `sglfb` needs only `GraphicsMemory` and `GraphicsMemorySize` | `pCoBankLoadBanks`; [w2k-display-drivers.md](../../software/windows/w2k-display-drivers.md) |
+| Memory | `HKLM\System\CurrentControlSet\Services\SGICtrl\Memory`: `NumberOfBanks`, `BankAddr00`..`31`, `BankSize00`..`31`, all dwords; fewer than two banks and the driver prints "GRAPHICS: no preallocated memory" and bug-checks (`0x5a`). The HAL writes them, `BankAddrNN` as a byte address and `BankSizeNN` as a count of pages ([the HAL's side](https://github.com/jamesbraid/chips/blob/main/software/visws/nt-hal.md#boot-display-and-graphics-memory)). A Windows 2000 `sglfb` reads only `GraphicsMemory` (the frame buffer's physical base, not zero) and `GraphicsMemorySize` (at least `0x400000`) | `pCoBankLoadBanks`; `sglfb.sys@0x103dc`; each passes `RtlQueryRegistryValues` the services key as the starting point |
+| Frame buffer mapping (Windows 2000 `sglfb`) | `frm_control` is `GraphicsMemory` with bits 8:2 cleared, then `\| 3` (`sglfb.sys@0x111ae`). The video-memory map request maps `GraphicsMemory` for `GraphicsMemorySize` bytes with `VideoPortMapMemory` and space flags 8, which the driver kit's video headers name the write-combining request (inferred name); nothing flushes the cache after drawing, so the display fetch is taken to see the processor's writes (inferred) | `sglfb.sys@0x10a0f` to `0x10a48` |
 | Persisting the memory profile | `HalSetEnvironmentVariable("cogfxmem", "count,pages,...")` from a private IOCTL (`0x232094`) | `CobaltStartIO` |
 | Aperture and physical memory | the pool and surfaces are mapped with `MmMapIoSpace` at `0x80000000`, `0x82000000`, `0x85000000`, `0x86000000` (April 1999 build; the 5.2.4 builds map `0x87000000` instead of the last; 16 MB each; descriptor ids 0, 2, 5, 6, or 0, 2, 5, 7; the id 2 window is the frame buffer the video port returns, [format and reading](graphics-engine.md#cpu-aperture-windows-at-0x80000000)), and the miniport opens `\Device\PhysicalMemory` with `ZwOpenSection` and `ZwMapViewOfSection` to map packet buffers into the calling process | `pCoInitializePacketPool`, `pCoMapPktMem` |
 | Memory for tile lists | `MmAllocateNonCachedMemory` of `0xbff` bytes, carved into five 512-byte lists, `MmGetPhysicalAddress` for each | `CobaltInitialize` |
 | Registry | `...\Software\Silicon Graphics\Control Panel\Display` (`GammaData`, `EnableDDCSupport`, `15Is16BitColor`, timing records) and `...\Graphics` (`GdiOnOverlay`, the scheduler tuning values) | `CobaltInitialize` |
+
+**Three HAL exports the drivers lean on.** Both SGI HALs held export them.
+
+### `HalGetInterruptVector`
+
+`HalGetInterruptVector`, `oem-1999-04/halborg.dll` `0x8002b520` and `xp-2223/halborg.dll` `0x8002b36e`: looks up the bus
+handler for the interface type and bus number (call to `0x8001fbf0`, XP `0x8001f5fc`), zeroes the caller's Irql byte and
+affinity, returns 0 when there is no handler, and otherwise returns what the handler's routine at offset `0x44` answers for
+the level and vector, then releases the handler. For the internal bus that routine indexes the HAL's table by the level, so
+level `0x18` (retrace, Cobalt line 24) gives vector `0xa5` and level `0x19` (engine, line 25) `0xa3`, the same on every board
+generation; the Irql is the vector shifted right by 3. Established for the export (both routines read in full); the table and
+Irql rule are the NT 4.0 HAL's as read in [chips](https://github.com/jamesbraid/chips/blob/main/software/visws/nt-hal.md#interrupt-delivery-in-the-hal). A replacement HAL may answer other values: the miniport only hands them to `IoConnectInterrupt` (inferred).
+
+### `HalSetEnvironmentVariable`
+
+`HalSetEnvironmentVariable`, `oem-1999-04/halborg.dll` `0x8001bd60` and `xp-2223/halborg.dll` `0x8001b3da`: the call that
+carries the graphics memory profile (`cogfxmem`) to the next boot. It returns 3 before the environment is set up, 16 for a
+non-empty value of `passwd_key` (compared without case) or a shadow table marked bad, and otherwise builds a new 8 KiB
+image: `0x1fe8` bytes preset to `0xff`, every other variable copied, the variable of the same name (without case) dropped,
+and the new one appended if its value is not empty and there is room (the test counts twice the value's length plus 2, not
+the name's; with no room the status is non-zero and the call returns 8). A `0x18`-byte trailer follows, and the dword at
+`0x1ff8` is set so the 2,048 dwords sum to zero. The HAL then rebuilds its shadow copy, erases flash offsets `0x7a000` to
+`0x7c000`, programs the image a halfword at a time, skipping `0xffff`, and returns 0 without looking at the write's status.
+Established (both routines read; each calls `_stricmp` and `HalpMakeNewImage`, the builder, at `0x8001c370`, XP at `0x8001aea6`; the checksum is at `0x8001b9c0`, XP at `0x8001a98c`, and the flash writer at `0x8001b8a0`, XP at `0x8001aa8d`; the names are from their debug strings). How the PROM turns `cogfxmem` into graphics memory is the
+firmware's side and is not needed by a driver.
+
+### `HalDisplayString`
+
+`HalDisplayString`, `oem-1999-04/halborg.dll` `0x80018670`: until the HAL's display-ready byte is set, it prints "Console
+OUT not yet initialized" and the string to the debug port only (it calls `DbgPrint` twice). After that it takes the display lock and, if screen output
+is selected and `HalAcquireDisplayOwnership` (`0x80018610`, which clears the owned flag) has run since the last print, it
+first runs its own display set-up again (`0x80014fd0`, then `0x80015520` or `0x80014cd0`), then writes each character to the
+screen, the serial port, or both. So a print after a graphics driver has taken the display (a bug check, for one) makes the
+NT 4.0 HAL reprogram the display back end over whatever mode the driver set, and a model has to accept that sequence.
+Inferred that this happens on a bug check; established for the path (read; the set-up routines' register writes are in
+section 5).
+
+`HalDisplayString`, `xp-2223/halborg.dll` `0x80018068`: calls `InbvDisplayString`, the kernel's, by a jump at `0x8001f864`, so under the XP
+pre-release HAL the text goes to whatever boot video driver the kernel loaded and this export touches no display register.
+Established (the whole 6-byte export read).
 
 **The video port IOCTLs.** The miniport answers the stock codes at `0x230400`: available modes, mode count, current mode,
 set mode, reset, colour registers (`0x23041c`), map and unmap video memory (`0x230458`, `0x23045c`), and the public access
@@ -82,28 +135,39 @@ Eng* surface, bitmap, palette, clip and driver-object calls, and `EngSaveFloatin
 
 ## 3. Would the Windows 2000 builds load on Windows XP (32-bit) unchanged?
 
-Inferred at best: nothing here was tried. What the binaries say.
+By static reading, yes, on a machine whose HAL gives what SGI's gives: the loader stages in XP SP3 accept both display
+paths' files. Inferred, because nothing was run, and a model run would not be hardware evidence. The NT 4.0 builds pass the
+same tests. The files read are Windows XP SP3 (5.1.2600.5512) `videoprt.sys` and `win32k.sys`; the kernel and HAL export
+tables are compared on [the XP page](../../software/windows/w2k-xp-compatibility.md).
 
-- **Imports.** The Windows 2000 `sgcomp.sys` (65,808 bytes) imports 7 functions from `VIDEOPRT.SYS`, 53 from `ntoskrnl.exe` and
-  4 from `HAL.dll`. It differs from the NT 4.0 build only in dropping `HalDisplayString` and `RtlUnwind` and adding
-  `_except_handler3`. The ones that decide whether it loads and runs: `VideoPortInitialize` (the miniport model
-  itself; the NT 4.0 build passes a 0x28-byte `HwInitDataSize` and the Windows 2000 build a 0x50-byte one, with the same
-  find, initialise, start-I/O and reset callbacks and a zero-filled remainder; whether XP's video port accepts either size
-  was not checked); `HalDispatchTable` (the SGI HAL query); `IoAssignResources`
-  and `IoConnectInterrupt` with `HalGetInterruptVector` (legacy resource and interrupt claiming, which an ACPI HAL may not
-  serve for fixed Cobalt addresses); `MmMapIoSpace` of the fixed ranges above; `ExInitializeZone` and `ExExtendZone`
-  (the old zone allocator); `ZwOpenSection` of `\Device\PhysicalMemory`; `HalSetEnvironmentVariable`. Every `ntoskrnl.exe` and `HAL.dll` name of both builds is exported by the Windows XP SP3 kernel and HAL (checked by name
-  against their export tables; [the XP page](../../software/windows/w2k-xp-compatibility.md)). Whether the physical-memory
-  section may be opened by a kernel caller on the XP service packs in question, and XP's video port and `win32k`, were not
-  checked.
-- **Driver model.** XP still runs XPDM video miniports and GDI display drivers, which is what these are. The 3D side is
-  separate: the OpenGL ICD (`sgcoicd.dll`) passes escape codes through GDI `ExtEscape` and links nothing from the kernel.
-  The two builds of the escape numbering differ (the April 1999 and the 5.2.4 tables are not interchangeable,
-  [graphics-engine.md](graphics-engine.md#how-the-opengl-driver-builds-and-submits-packets-sgcoicddll-524)); the Windows 2000 and NT 4.0
-  5.2.4 display drivers carry the same table.
-- **Platform.** The drivers are 32-bit; a 64-bit Windows would need new ones written from the register facts above.
-  The miniport also needs an SGI HAL (the query above) and the HAL's `SGICtrl\Memory` values, so "load unchanged" is
-  about the files, not the machine: a stock XP HAL does not answer class `0x8100001`.
+- **Imports.** The miniport imports 7 names from `VIDEOPRT.SYS`, and the display driver 45 from `WIN32K.SYS` (NT 4.0: 41).
+  Every one is exported by the XP SP3 file. Established. The kernel and HAL names are exported too (the XP page).
+- **Video port.** `VideoPortInitialize` (`videoprt.sys` `0x1ffae`) rejects a data structure larger than `0x54` bytes or one
+  lacking the find, initialise or start-I/O routine, so the NT 4.0 (`0x28`) and Windows 2000 (`0x50`) sizes pass. It treats a
+  miniport as Plug and Play only when the structure is at least `0x38` bytes and the three power and child-device callbacks
+  are set (test at `0x1a788`); SGI's leave them zero, so the port takes the legacy path (`0x1fd58`): it asks
+  `IoQueryDeviceDescription` for the adapter interface type the miniport passes (0, internal). Established. The routines it
+  then calls to make the device object and run the miniport's find routine were not read (inferred). It refuses a structure shorter than `0x54` bytes while `UpgradeInProgress`
+  is set under `HKLM\System\Setup`, so the pack does not start during an in-place upgrade (established), and refuses legacy
+  miniports once its stuck-driver recovery has run (inferred from the flag's one writer).
+- **Display driver.** `win32k.sys` calls `DrvEnableDriver` with engine version `0x30101` and accepts an `iDriverVersion` from
+  `0x20000` to `0x30101` (`0xbf8ab35c` to `0xbf8ab377`); SGI's report `0x20000` and do not test the engine version
+  (Windows 2000 `sgcodd.dll@0x204c4`). The next routine (`0xbf8ab9dd`) requires hook indexes 0, 1 and 2, requires two other
+  pairs to be both present or both absent, and copies every index below 93 into the device's table without comparing any
+  index with the driver's version (a display watchdog recovery setting, not set on a healthy system, narrows the copy). The Windows 2000 driver's 35 hooks (four the NT 4.0 build lacks: 67, 68, 71, 88) and the
+  NT 4.0 driver's 32 satisfy it. Established. How GDI later calls those four was not followed.
+- **Resource claim and hardware tree.** The `IoAssignResources` claim above is made the same way under XP; the XP kernel's
+  arbitration was not read, and it is inferred to succeed unless the HAL or another device reports the range as its own, so a
+  replacement HAL should not. The legacy path also needs an internal bus in the hardware description tree, which the loader
+  builds from the firmware's tree, as under Windows 2000 (inferred).
+- **What XP does not supply.** The HAL query of class `0x8100001` and the `SGICtrl\Memory` values are SGI's HAL's
+  ([section 2](#2-what-sgcomp-and-sgcodd-need-from-the-hal-and-the-nt-driver-model)); a stock XP HAL answers neither, so
+  "unchanged" is about the files, not the machine. The miniport's `\Device\PhysicalMemory` open is from kernel mode, which
+  32-bit XP allows (inferred). The drivers are 32-bit; a 64-bit Windows needs new ones written from the register facts above.
+- **3D.** The OpenGL driver (`sgcoicd.dll`) passes escape codes through GDI `ExtEscape` and links nothing from the kernel;
+  its April 1999 and 5.2.4 escape numberings are not interchangeable
+  ([graphics-engine.md](graphics-engine.md#how-the-opengl-driver-builds-and-submits-packets-sgcoicddll-524)). Whether XP's
+  `opengl32` takes it is on the XP page and is not part of the frame-buffer floor.
 
 ## 4. Hot paths
 
@@ -290,7 +354,7 @@ all of them has the right contract; one that insists on the SGI miniport's order
 | `did`/`crs`/`vc` start | computed | `0xffffffff` | computed | `did` and `vc` computed, `crs_start_xy` not written | computed |
 | `frm_size_tile` | whole columns, remainder in 32-byte units | width rounded up to whole tile columns, remainder 0 | whole columns plus remainder, depth field | from a precomputed word | whole columns, remainder |
 | `ovr_width_tile` | full width then pulse | 0 | full width, then `0x2000`, then 0 | 0 then pulsed | `0x2000` then 0 |
-| `frm_control` | tile list \| 1 | base \| 3 | tile list pointer, low bits masked, \| 3 | base \| 3 | base \| 3 |
+| `frm_control` | tile list \| 1 | base \| 3 | `GraphicsMemory` base, low bits masked, \| 3 | base \| 3 | base \| 3 |
 | Stop wait sense | waits for the live bit to clear | waits to clear | waits to clear | waits to clear, no stall, skipped when frozen | waits for the live bits to read **1**, so with a real stop it times out after 100 ms; runs only if `ctrlstat` bits 29:28 read 3 and the freeze bit is clear |
 | `mode_regs` | not written | 32 words of 3 | word 0: 8 bpp 3, 32 bpp `0x17`, 16 bpp `0xf` (unreachable) | 32 words of 3 | 32 words of 3 (graphics console) |
 | Colour map | wait before every 32nd entry | 16 entries, wait before each | wait before every 32nd entry | two words (`0xff00`, `0xffffff00`) at `+0x50000`, no FIFO wait (`0x80015059`) | two words zero, wait before each |
@@ -309,3 +373,38 @@ means and when it reads set; what `RUN` going low does to scan-out (the NT 4.0 H
 next, with no wait); the exact live-copy delay; what the hardware does with Linux's layout (line length equal to the visible width) for a width that is not a multiple of 512 bytes;
 the write semantics of `0xca000000` beyond the inference above. [questions/open-questions.md](../../questions/open-questions.md)
 lists each with what would settle it.
+
+## Behaviour checklist
+
+| Section | Answer |
+|---|---|
+| register map | [Registers a frame-buffer driver needs](#1-registers-a-frame-buffer-driver-needs) |
+| reset values | Unknown for every register; no shipped software reads one before writing it except `id`, the low nibble of `ctrlstat` and `+0x1c` ([approximations](#5-status-what-must-be-bit-exact-and-what-may-be-approximated)). The Arsenic specification would settle them |
+| bring-up sequence | Inferred (driver code): the [mode set order](#1-registers-a-frame-buffer-driver-needs) and [the five boot-time writers](#5-status-what-must-be-bit-exact-and-what-may-be-approximated) |
+| interrupts | [Vectors and lines](#2-what-sgcomp-and-sgcodd-need-from-the-hal-and-the-nt-driver-model), [retrace latch and scan-line registers](#5-status-what-must-be-bit-exact-and-what-may-be-approximated) |
+| DMA and descriptor formats | Tile lists and linear fetch ([registers](#1-registers-a-frame-buffer-driver-needs), [hot paths](#4-hot-paths)) |
+| byte order | [Pixel formats per depth](#5-status-what-must-be-bit-exact-and-what-may-be-approximated): inferred red in the top byte at 32 bits |
+| error behaviour | No path of these drivers reads an error register of the display back end; a failed ID or claim means no attach, and too few memory banks a bug check ([section 2](#2-what-sgcomp-and-sgcodd-need-from-the-hal-and-the-nt-driver-model)) |
+| timing and ordering | [Hot paths](#4-hot-paths) and the live-copy waits in [section 5](#5-status-what-must-be-bit-exact-and-what-may-be-approximated) |
+| revision differences | Cobalt CPU block revision `0xa1` to `0xaf` except `0xa8` is accepted by SGI's miniport ([section 5](#5-status-what-must-be-bit-exact-and-what-may-be-approximated)) |
+| software expectations | This whole page |
+| pixel formats and arithmetic | [Window table values and expansion](#5-status-what-must-be-bit-exact-and-what-may-be-approximated) |
+| algorithms | The [pixel clock formula](#1-registers-a-frame-buffer-driver-needs) and the scan-line allowance in [section 5](#5-status-what-must-be-bit-exact-and-what-may-be-approximated) |
+| errata and driver workarounds | The one-second dot-clock restart and the colour-map waits ([registers](#1-registers-a-frame-buffer-driver-needs)) |
+| board wiring | [Panel and monitor buses](#1-registers-a-frame-buffer-driver-needs), [interrupt lines](#2-what-sgcomp-and-sgcodd-need-from-the-hal-and-the-nt-driver-model) |
+
+Checklist: complete
+
+## Cold read
+
+Last read at 6dfcf2f60bc1 on 2026-12-28: 10 gaps fixed, 8 hardware-only listed below.
+
+- Reset values of every register (the Arsenic specification, or a dump taken before the PROM runs).
+- What `ctrlstat` bit 25 is and when it reads set (the Arsenic specification).
+- What clearing `RUN` does to scan-out, and why the NT miniport restarts the dot clock after one second (the Arsenic specification).
+- How long a live word takes to follow its shadow (a capture from a real machine).
+- Whether the display takes 32-bit pixels with red in the top byte, and how 15-bit components widen (the Arsenic specification, or a 32-bit desktop seen on a 320 or 540).
+- How the hardware fetches a linear buffer whose line is not a multiple of 512 bytes (the specification).
+- The write semantics of the register at `0xca000000` and what its bits above 1 report (the specification).
+- Whether the display fetch sees the processor's cached and write-combined stores without a flush (the Cobalt memory controller's specification).
+

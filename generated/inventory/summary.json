@@ -153,27 +153,27 @@
     },
     {
       "address_unknown": 0,
-      "done": 0,
+      "done": 3,
       "grades": {
         "located": 0,
-        "named-only": 23,
+        "named-only": 21,
         "no-software-dependency": 0,
-        "understood": 0,
-        "undocumented": 425
+        "understood": 3,
+        "undocumented": 424
       },
       "multi_unit": 0,
       "out_of_scope": 0,
       "partial": 0,
-      "pct_done": "0.0",
-      "pct_mentioned": "5.1",
-      "pct_partial_or_done": "0.0",
+      "pct_done": "0.7",
+      "pct_mentioned": "5.4",
+      "pct_partial_or_done": "0.7",
       "reused": 0,
       "rows": 448,
       "shared_address": 0,
       "table": "functions in oem-1999-04/halborg.dll",
       "templated": 0,
-      "to_do": 448,
-      "understood_distinct": 0,
+      "to_do": 445,
+      "understood_distinct": 3,
       "understood_with_open": 0
     },
     {
@@ -603,27 +603,27 @@
     },
     {
       "address_unknown": 0,
-      "done": 0,
+      "done": 3,
       "grades": {
         "located": 0,
-        "named-only": 25,
+        "named-only": 23,
         "no-software-dependency": 0,
-        "understood": 0,
-        "undocumented": 427
+        "understood": 3,
+        "undocumented": 426
       },
       "multi_unit": 0,
       "out_of_scope": 0,
       "partial": 0,
-      "pct_done": "0.0",
-      "pct_mentioned": "5.5",
-      "pct_partial_or_done": "0.0",
+      "pct_done": "0.7",
+      "pct_mentioned": "5.8",
+      "pct_partial_or_done": "0.7",
       "reused": 0,
       "rows": 452,
       "shared_address": 0,
       "table": "functions in xp-2223/halborg.dll",
       "templated": 0,
-      "to_do": 452,
-      "understood_distinct": 0,
+      "to_do": 449,
+      "understood_distinct": 3,
       "understood_with_open": 0
     },
     {
@@ -668,15 +668,15 @@
       "done": 5,
       "grades": {
         "located": 0,
-        "named-only": 8,
+        "named-only": 10,
         "no-software-dependency": 0,
         "understood": 5,
-        "undocumented": 16
+        "undocumented": 14
       },
       "out_of_scope": 0,
       "partial": 0,
       "pct_done": "17.2",
-      "pct_mentioned": "44.8",
+      "pct_mentioned": "51.7",
       "pct_partial_or_done": "17.2",
       "reused": 0,
       "rows": 29,
@@ -689,14 +689,14 @@
     {
       "address_unknown": 0,
       "copies": 17832,
-      "copies_done": 103,
-      "done": 83,
+      "copies_done": 109,
+      "done": 89,
       "grades": {
         "located": 5,
-        "named-only": 142,
+        "named-only": 138,
         "no-software-dependency": 0,
-        "understood": 83,
-        "undocumented": 17527
+        "understood": 89,
+        "undocumented": 17525
       },
       "multi_unit": 0,
       "out_of_scope": 0,
@@ -710,18 +710,18 @@
       "shared_address": 0,
       "table": "functions",
       "templated": 0,
-      "to_do": 17669,
-      "understood_distinct": 41,
+      "to_do": 17663,
+      "understood_distinct": 45,
       "understood_with_open": 4
     },
     {
-      "done": 46,
+      "done": 49,
       "grades": {
         "located": 2,
-        "named-only": 90,
+        "named-only": 88,
         "no-software-dependency": 0,
-        "understood": 46,
-        "undocumented": 17144
+        "understood": 49,
+        "undocumented": 17143
       },
       "out_of_scope": 0,
       "partial": 2,
@@ -732,8 +732,8 @@
       "rows": 17282,
       "table": "functions (distinct names)",
       "templated": 0,
-      "to_do": 17234,
-      "understood_distinct": 41,
+      "to_do": 17231,
+      "understood_distinct": 44,
       "understood_with_open": 2
     },
     {
